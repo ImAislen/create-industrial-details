@@ -3,6 +3,7 @@ package com.aislen.createindustrialdetails.content.block.pneumatic;
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -43,7 +44,42 @@ public final class PneumaticEvents {
                 context.enqueueWork(() -> net.createmod.catnip.platform.CatnipServices.PLATFORM.executeOnClientOnly(
                         () -> () -> com.aislen.createindustrialdetails.client.model.PneumaticRendering.receive(message))))
                 .playToServer(SelectionCancel.TYPE, SelectionCancel.CODEC,
-                        (message, context) -> PneumaticTubingSelection.cancel(context.player(), message.id));
+                        (message, context) -> PneumaticTubingSelection.cancel(context.player(), message.id))
+                .playToServer(DiagnosticRequest.TYPE, DiagnosticRequest.CODEC, (message, context) -> {
+                    if (context.player() instanceof ServerPlayer player) inspect(player, message);
+                })
+                .playToServer(SpanRemoval.TYPE, SpanRemoval.CODEC, (message, context) -> {
+                    if (context.player() instanceof ServerPlayer player) removeSpan(player, message);
+                });
+    }
+
+    public record SpanRemoval(BlockPos from, Direction fromFace, BlockPos to, Direction toFace)
+            implements CustomPacketPayload {
+        static final Type<SpanRemoval> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
+                CreateIndustrialDetails.MOD_ID, "pneumatic_remove_span"));
+        static final StreamCodec<RegistryFriendlyByteBuf, SpanRemoval> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, SpanRemoval::from, Direction.STREAM_CODEC, SpanRemoval::fromFace,
+                BlockPos.STREAM_CODEC, SpanRemoval::to, Direction.STREAM_CODEC, SpanRemoval::toFace, SpanRemoval::new);
+
+        public static SpanRemoval of(PneumaticNetwork.Span span) {
+            return new SpanRemoval(span.from().pos(), span.from().face(), span.to().pos(), span.to().face());
+        }
+
+        @Override public Type<SpanRemoval> type() { return TYPE; }
+    }
+
+    static boolean removeSpan(ServerPlayer player, SpanRemoval request) {
+        if (!player.isShiftKeyDown() || !PneumaticSpanTargeting.canTarget(player)) return false;
+        var level = player.serverLevel();
+        var network = PneumaticNetwork.get(level);
+        var hit = PneumaticSpanTargeting.pick(player, null, network::spansIn);
+        if (hit == null || !SpanRemoval.of(hit.span()).equals(request)) return false;
+        var pos = BlockPos.containing(hit.point());
+        if (!level.mayInteract(player, pos) || !level.mayInteract(player, request.from())
+                || !level.mayInteract(player, request.to())) return false;
+        if (!network.removeSpan(level, hit.span().from(), player)) return false;
+        IWrenchable.playRemoveSound(level, pos);
+        return true;
     }
 
     public static void capabilities(RegisterCapabilitiesEvent event) {
@@ -93,18 +129,55 @@ public final class PneumaticEvents {
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             if (!isItemValid(slot, stack) || !available()) return stack;
-            return stack.copyWithCount(stack.getCount() - PneumaticNetwork.get(level).insertFuel(pos, stack.getCount(), simulate));
+            return stack.copyWithCount(stack.getCount() - PneumaticNetwork.get(level).insertFuel(level, pos, stack.getCount(), simulate));
         }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             return slot == 0 && available() && amount > 0
-                    ? fuelStack(PneumaticNetwork.get(level).extractFuel(pos, amount, simulate)) : ItemStack.EMPTY;
+                    ? fuelStack(PneumaticNetwork.get(level).extractFuel(level, pos, amount, simulate)) : ItemStack.EMPTY;
         }
 
         private static ItemStack fuelStack(int count) {
             return count == 0 ? ItemStack.EMPTY : new ItemStack(Items.WIND_CHARGE, count);
         }
+    }
+
+    private record Inspection(int tick, CompoundTag last) {}
+    private static final java.util.Map<ServerPlayer, Inspection> INSPECTIONS = new java.util.WeakHashMap<>();
+
+    public record DiagnosticRequest(BlockPos pos, boolean cached) implements CustomPacketPayload {
+        static final Type<DiagnosticRequest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
+                CreateIndustrialDetails.MOD_ID, "pneumatic_inspect"));
+        static final StreamCodec<RegistryFriendlyByteBuf, DiagnosticRequest> CODEC = new StreamCodec<>() {
+            @Override public DiagnosticRequest decode(RegistryFriendlyByteBuf buffer) {
+                return new DiagnosticRequest(buffer.readBlockPos(), buffer.readBoolean());
+            }
+            @Override public void encode(RegistryFriendlyByteBuf buffer, DiagnosticRequest message) {
+                buffer.writeBlockPos(message.pos);
+                buffer.writeBoolean(message.cached);
+            }
+        };
+        @Override public Type<DiagnosticRequest> type() { return TYPE; }
+    }
+
+    private static void inspect(ServerPlayer player, DiagnosticRequest request) {
+        var prior = INSPECTIONS.get(player);
+        int tick = player.getServer().getTickCount();
+        if (prior != null && tick - prior.tick < 8) return;
+        INSPECTIONS.put(player, new Inspection(tick, prior == null ? null : prior.last));
+        if (!com.simibubi.create.content.equipment.goggles.GogglesItem.isWearingGoggles(player)
+                || player.isSpectator() || !player.canInteractWithBlock(request.pos.above(), 1) && !player.canInteractWithBlock(request.pos, 1)) return;
+        ServerLevel level = player.serverLevel();
+        var chunk = level.getChunkSource().getChunkNow(request.pos.getX() >> 4, request.pos.getZ() >> 4);
+        if (chunk == null) return;
+        var state = chunk.getBlockState(request.pos);
+        if (!(state.getBlock() instanceof PneumaticStationBlock station) || state.getValue(PneumaticStationBlock.UPPER)) return;
+        var tag = message(level, "Diagnostics");
+        tag.putLong("Pos", request.pos.asLong());
+        tag.merge(PneumaticNetwork.get(level).diagnostics(level, request.pos, station.kind));
+        INSPECTIONS.put(player, new Inspection(tick, tag));
+        if (!request.cached || prior == null || !tag.equals(prior.last)) PacketDistributor.sendToPlayer(player, new View(tag));
     }
 
     record SelectionCancel(UUID id) implements CustomPacketPayload {
@@ -206,6 +279,19 @@ public final class PneumaticEvents {
     }
 
     @SubscribeEvent
+    public static void chunkLoad(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || !(event.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return;
+        var network = PneumaticNetwork.get(level);
+        ChunkPos pos = chunk.getPos();
+        if (!network.hasFuelIn(pos)) return;
+        var server = level.getServer();
+        server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
+            if (level.getChunkSource().getChunkNow(pos.x, pos.z) == chunk) network.refreshFuelChunk(level, pos);
+        }));
+    }
+
+    @SubscribeEvent
     public static void levelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level) PneumaticNetwork.get(level);
     }
@@ -220,8 +306,8 @@ public final class PneumaticEvents {
         if (event.getLevel() instanceof ServerLevel level) PneumaticNetwork.tickActive(level);
     }
 
-    static void clunk(ServerLevel level, BlockPos pos) {
-        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, .75f, .95f);
+    static void receiverSound(ServerLevel level, BlockPos pos) {
+        AllSoundEvents.STEAM.playOnServer(level, pos, .75f, .96f);
     }
 
     static void launcherSound(ServerLevel level, BlockPos pos) {

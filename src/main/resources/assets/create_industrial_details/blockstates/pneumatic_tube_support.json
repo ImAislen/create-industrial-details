@@ -1,19 +1,103 @@
 {
-  "variants": {
-    "axis=x,upper=false": {
-      "model": "create_industrial_details:block/pneumatic_tube/pneumatic_tube_support",
-      "x": 90,
-      "y": 90
+  "multipart": [
+    {
+      "when": {
+        "axis": "x",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support",
+        "x": 90,
+        "y": 90
+      }
     },
-    "axis=y,upper=false": {
-      "model": "create_industrial_details:block/pneumatic_tube/pneumatic_tube_support"
+    {
+      "when": {
+        "axis": "y",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support"
+      }
     },
-    "axis=z,upper=false": {
-      "model": "create_industrial_details:block/pneumatic_tube/pneumatic_tube_support",
-      "x": 90
+    {
+      "when": {
+        "axis": "z",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support",
+        "x": 90
+      }
     },
-    "upper=true": {
-      "model": "create_industrial_details:block/pneumatic_tube/upper"
+    {
+      "when": {
+        "upper": "true"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/upper"
+      }
+    },
+    {
+      "when": {
+        "mount": "down",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support_mount"
+      }
+    },
+    {
+      "when": {
+        "mount": "up",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support_mount",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "mount": "south",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support_mount",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "mount": "north",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support_mount",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "mount": "east",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support_mount",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "mount": "west",
+        "upper": "false"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/pneumatic_tube/prototype_support_mount",
+        "x": 90,
+        "y": 90
+      }
     }
-  }
+  ]
 }

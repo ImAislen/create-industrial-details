@@ -1,0 +1,9 @@
+{
+  "parent": "create_industrial_details:block/switches/mounted_push_button_off",
+  "overrides": [
+    {
+      "predicate": { "create_industrial_details:push_button_dyed": 1 },
+      "model": "create_industrial_details:block/switches/dyed_push_button_off"
+    }
+  ]
+}

@@ -34,7 +34,8 @@ import static com.aislen.createindustrialdetails.content.block.pneumatic.Pneumat
 /** Per-dimension ownership for cargo, fuel, and destination reservations. */
 public final class PneumaticNetwork extends SavedData {
     public static final double IMPULSE_RANGE = 64;
-    public static final double SPEED = 4;
+    public static final double SPEED = 2;
+    private static final double LEGACY_FLIGHT_SPEED = 4;
     public static final int RECEIVER_CAPACITY = 8;
     static final int PACKAGE_SLOTS = 9;
     private static final int MAX_ROUTE_SPANS = 64;
@@ -46,8 +47,9 @@ public final class PneumaticNetwork extends SavedData {
     private final Set<Span> spans = new LinkedHashSet<>();
     private final Map<ChunkPos, Set<Span>> chunkSpans = new HashMap<>();
     private final Map<BlockPos, Store> stores = new HashMap<>();
+    private final Map<ChunkPos, Set<BlockPos>> fueled = new HashMap<>();
     private final Map<ChunkPos, Set<BlockPos>> receivers = new HashMap<>();
-    private final Map<BlockPos, Optional<Route>> routes = new HashMap<>();
+    private final Map<BlockPos, RouteLookup> routes = new HashMap<>();
     private final Map<UUID, Transit> transits = new LinkedHashMap<>();
     private final Map<BlockPos, Integer> reservations = new HashMap<>();
     private final Map<BlockPos, Deque<ItemStack>> recovery = new HashMap<>();
@@ -64,19 +66,21 @@ public final class PneumaticNetwork extends SavedData {
         }
     }
 
-    public record Span(Port from, Port to, int paid, PneumaticSpline curve) {
+    public record Span(Port from, Port to, int paid, PneumaticSpline curve, boolean glass) {
+        public Span(Port from, Port to, int paid, PneumaticSpline curve) { this(from, to, paid, curve, false); }
         public CompoundTag save() {
             var tag = new CompoundTag();
             tag.put("From", from.save());
             tag.put("To", to.save());
             tag.putInt("Paid", paid);
+            if (glass) tag.putBoolean("Glass", true);
             return tag;
         }
 
         public static Span load(CompoundTag tag) {
             Port from = Port.load(tag.getCompound("From"));
             Port to = Port.load(tag.getCompound("To"));
-            return new Span(from, to, tag.getInt("Paid"), new PneumaticSpline(from, to));
+            return new Span(from, to, tag.getInt("Paid"), new PneumaticSpline(from, to), tag.getBoolean("Glass"));
         }
     }
 
@@ -105,13 +109,14 @@ public final class PneumaticNetwork extends SavedData {
 
     public record Pose(Vec3 pos, Vec3 direction) {}
 
-    public record Flight(UUID id, long launch, Route route, List<Integer> boosts) {
-        public double distance(double gameTime) { return Math.max(0, (gameTime - launch) * SPEED); }
+    public record Flight(UUID id, long launch, Route route, List<Integer> boosts, double speed) {
+        public double distance(double gameTime) { return Math.max(0, (gameTime - launch) * speed); }
 
         public CompoundTag save() {
             var tag = new CompoundTag();
             tag.putUUID("Id", id);
             tag.putLong("Launch", launch);
+            tag.putDouble("Speed", speed);
             var list = new ListTag();
             for (Span leg : route.legs) list.add(leg.save());
             tag.put("Legs", list);
@@ -133,7 +138,9 @@ public final class PneumaticNetwork extends SavedData {
                     previous = stop;
                 }
             }
-            return new Flight(tag.getUUID("Id"), tag.getLong("Launch"), route, List.copyOf(boosts));
+            double speed = tag.contains("Speed") ? tag.getDouble("Speed") : LEGACY_FLIGHT_SPEED;
+            if (!Double.isFinite(speed) || speed <= 0) speed = SPEED;
+            return new Flight(tag.getUUID("Id"), tag.getLong("Launch"), route, List.copyOf(boosts), speed);
         }
     }
 
@@ -211,10 +218,14 @@ public final class PneumaticNetwork extends SavedData {
     }
 
     boolean connect(ServerLevel level, Port from, Port to, PneumaticSpline curve, int paid) {
+        return connect(level, from, to, curve, paid, false);
+    }
+
+    boolean connect(ServerLevel level, Port from, Port to, PneumaticSpline curve, int paid, boolean glass) {
         if (!validPort(level, from) || !validPort(level, to) || from.pos().equals(to.pos())
                 || occupied(from) || occupied(to) || !curve.valid() || paid < 0 || (paid != 0 && paid != curve.cost()))
             return false;
-        var span = new Span(from, to, paid, curve);
+        var span = new Span(from, to, paid, curve, glass);
         index(span);
         routes.clear();
         setDirty();
@@ -237,7 +248,7 @@ public final class PneumaticNetwork extends SavedData {
         unlink(span);
         PneumaticEvents.sync(level, span.curve.chunks);
         if (span.paid > 0 && (player == null || !player.isCreative())) {
-            var item = ModItems.PNEUMATIC_TUBING.get();
+            var item = (span.glass ? ModItems.GLASS_PNEUMATIC_TUBING : ModItems.PNEUMATIC_TUBING).get();
             for (int left = span.paid; left > 0; left -= item.getDefaultMaxStackSize()) {
                 ItemStack tubing = new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize()));
                 if (player == null) Block.popResource(level, port.pos(), tubing);
@@ -269,6 +280,7 @@ public final class PneumaticNetwork extends SavedData {
         disconnectStation(level, pos);
         Store store = stores.remove(pos);
         if (store != null) {
+            if (store.fuel > 0) indexFuel(pos, false);
             setDirty();
             if (store.receiver) {
                 unindexReceiver(pos);
@@ -297,25 +309,59 @@ public final class PneumaticNetwork extends SavedData {
         }
     }
 
+    private void indexFuel(BlockPos pos, boolean available) {
+        ChunkPos chunk = new ChunkPos(pos);
+        if (available) {
+            fueled.computeIfAbsent(chunk, ignored -> new HashSet<>()).add(pos.immutable());
+        } else {
+            var positions = fueled.get(chunk);
+            if (positions != null && positions.remove(pos) && positions.isEmpty()) fueled.remove(chunk);
+        }
+    }
+
+    private void fuelChanged(ServerLevel level, BlockPos pos, boolean available) {
+        indexFuel(pos, available);
+        refreshBooster(level, pos, available);
+    }
+
+    private static void refreshBooster(ServerLevel level, BlockPos pos, boolean available) {
+        var state = loadedState(level, pos);
+        if (state.getBlock() instanceof PneumaticStationBlock station && station.kind == Kind.BOOSTER
+                && state.getValue(PneumaticStationBlock.LOADED) != available)
+            level.setBlock(pos, state.setValue(PneumaticStationBlock.LOADED, available), Block.UPDATE_CLIENTS);
+    }
+
+    void refreshFuelChunk(ServerLevel level, ChunkPos chunk) {
+        for (BlockPos pos : fueled.getOrDefault(chunk, Set.of())) refreshBooster(level, pos, true);
+    }
+
+    boolean hasFuelIn(ChunkPos chunk) {
+        return fueled.containsKey(chunk);
+    }
+
     public int fuel(BlockPos pos) {
         Store store = stores.get(pos);
         return store == null ? 0 : store.fuel;
     }
 
-    public int insertFuel(BlockPos pos, int amount, boolean simulate) {
+    public int insertFuel(ServerLevel level, BlockPos pos, int amount, boolean simulate) {
         int accepted = Math.min(amount, Items.WIND_CHARGE.getDefaultMaxStackSize() - fuel(pos));
         if (!simulate && accepted > 0) {
-            stores.computeIfAbsent(pos.immutable(), ignored -> new Store()).fuel += accepted;
+            var store = stores.computeIfAbsent(pos.immutable(), ignored -> new Store());
+            boolean wasEmpty = store.fuel == 0;
+            store.fuel += accepted;
+            if (wasEmpty) fuelChanged(level, pos, true);
             setDirty();
         }
         return accepted;
     }
 
-    public int extractFuel(BlockPos pos, int amount, boolean simulate) {
+    public int extractFuel(ServerLevel level, BlockPos pos, int amount, boolean simulate) {
         int extracted = Math.min(amount, fuel(pos));
         if (!simulate && extracted > 0) {
             Store store = stores.get(pos);
             store.fuel -= extracted;
+            if (store.fuel == 0) fuelChanged(level, pos, false);
             prune(pos, store);
             setDirty();
         }
@@ -329,7 +375,6 @@ public final class PneumaticNetwork extends SavedData {
             setDirty();
             displayCargo(level, pos, true);
             if (level.getBlockEntity(pos) instanceof PneumaticLauncherBlockEntity launcher) launcher.packageLoaded();
-            PneumaticEvents.clunk(level, pos);
         }
         return stack.copyWithCount(stack.getCount() - 1);
     }
@@ -343,11 +388,12 @@ public final class PneumaticNetwork extends SavedData {
         if (!isStation(level, pos, Kind.RECEIVER)) return ItemStack.EMPTY;
         Store store = stores.get(pos);
         if (store == null || store.packages.isEmpty()) return ItemStack.EMPTY;
-        if (simulate) return store.packages.getFirst().copy();
+        ItemStack capsule = PneumaticPackageItem.asCapsule(store.packages.getFirst());
+        if (simulate) return capsule;
         var oldStyle = style(store);
-        ItemStack packageStack = store.packages.removeFirst();
+        store.packages.removeFirst();
         receiverChanged(level, pos, store, oldStyle);
-        return packageStack;
+        return capsule;
     }
 
     private record UnopenedOutput(ItemStack cargo, ItemStackHandler contents) {}
@@ -460,8 +506,12 @@ public final class PneumaticNetwork extends SavedData {
 
     @Nullable
     static Route makeRoute(List<Span> legs) {
+        Route route = describeRoute(legs);
+        return requiredBoosts(route, pos -> true) == null ? null : route;
+    }
+
+    private static Route describeRoute(List<Span> legs) {
         double length = 0;
-        double fuelOrigin = 0;
         var boosters = new ArrayList<BlockPos>();
         var impulses = new ArrayList<Double>();
         var chunks = new HashSet<ChunkPos>();
@@ -472,15 +522,12 @@ public final class PneumaticNetwork extends SavedData {
             if (i != legs.size() - 1) {
                 if (span.to.kind() == Kind.BOOSTER) {
                     double chamberCenter = length + .5;
-                    if (chamberCenter - fuelOrigin > IMPULSE_RANGE + RANGE_EPSILON) return null;
-                    fuelOrigin = chamberCenter;
                     boosters.add(span.to.pos());
                     impulses.add(chamberCenter);
                 }
                 length += 1;
             }
         }
-        if (length - fuelOrigin > IMPULSE_RANGE + RANGE_EPSILON) return null;
         for (Span span : legs) {
             chunks.add(new ChunkPos(span.from.pos()));
             chunks.add(new ChunkPos(span.to.pos()));
@@ -488,7 +535,14 @@ public final class PneumaticNetwork extends SavedData {
         return new Route(List.copyOf(legs), List.copyOf(boosters), List.copyOf(impulses), Set.copyOf(chunks), length);
     }
 
-    private Optional<Route> findRoute(BlockPos launcher) {
+    enum Status {
+        READY, NO_POWER, NO_PACKAGE, NO_FUEL, NO_RECEIVER, RANGE, BOOSTER_EMPTY, RECEIVER_FULL, UNLOADED, INVALID, COOLDOWN
+    }
+
+    private record RouteLookup(@Nullable Route route, @Nullable List<Integer> minimumBoosts, Status status) {}
+    private record Preflight(Status status, List<Integer> boosts) {}
+
+    private RouteLookup findRoute(BlockPos launcher) {
         var origin = new Port(launcher, Direction.UP, Kind.LAUNCHER);
         var visited = new HashSet<BlockPos>();
         visited.add(launcher);
@@ -496,36 +550,35 @@ public final class PneumaticNetwork extends SavedData {
         var outgoing = origin;
         for (int i = 0; i < MAX_ROUTE_SPANS; i++) {
             Span span = connections.get(outgoing);
-            if (span == null) break;
-            if (!span.from.equals(outgoing)) span = new Span(span.to, span.from, span.paid, new PneumaticSpline(span.to, span.from));
+            if (span == null) return new RouteLookup(null, null, Status.NO_RECEIVER);
+            if (!span.from.equals(outgoing)) span = new Span(span.to, span.from, span.paid, new PneumaticSpline(span.to, span.from), span.glass);
             Port incoming = span.to;
             if (!visited.add(incoming.pos())) break;
             legs.add(span);
-            if (incoming.kind() == Kind.RECEIVER) return Optional.ofNullable(makeRoute(legs));
+            if (incoming.kind() == Kind.RECEIVER) {
+                Route route = describeRoute(legs);
+                var minimum = requiredBoosts(route, pos -> true);
+                return new RouteLookup(route, minimum, minimum == null ? Status.RANGE : Status.READY);
+            }
             if (incoming.kind() == Kind.LAUNCHER) break;
             outgoing = new Port(incoming.pos(), incoming.face().getOpposite(), incoming.kind());
         }
-        return Optional.empty();
+        return new RouteLookup(null, null, Status.INVALID);
     }
 
     boolean dispatch(ServerLevel level, BlockPos launcher) {
         Store origin = stores.get(launcher);
         if (origin == null || origin.fuel <= 0 || origin.packages.isEmpty() || !isStation(level, launcher, Kind.LAUNCHER)) return false;
-        var route = routes.computeIfAbsent(launcher, this::findRoute).orElse(null);
-        if (route == null) return false;
-        for (ChunkPos chunk : route.chunks)
-            if (level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null) return false;
-        for (Span span : route.legs)
-            if (!validPort(level, span.from) || !validPort(level, span.to)) return false;
+        var lookup = routes.computeIfAbsent(launcher, this::findRoute);
+        var check = preflight(level, lookup);
+        if (check.status != Status.READY) return false;
+        Route route = lookup.route;
+        List<Integer> boosts = check.boosts;
         BlockPos receiver = route.receiver();
-        Store destination = stores.get(receiver);
         int reserved = reservations.getOrDefault(receiver, 0);
-        if (reserved + (destination == null ? 0 : destination.receiverOccupancy()) >= RECEIVER_CAPACITY) return false;
-        List<Integer> boosts = requiredBoosts(route);
-        if (boosts == null) return false;
 
         // This entire commit runs on the server thread against one persisted owner.
-        var flight = new Flight(UUID.randomUUID(), level.getGameTime(), route, boosts);
+        var flight = new Flight(UUID.randomUUID(), level.getGameTime(), route, boosts, SPEED);
         ItemStack cargo = origin.packages.removeFirst();
         origin.fuel--;
         prune(launcher, origin);
@@ -539,6 +592,11 @@ public final class PneumaticNetwork extends SavedData {
         transits.put(flight.id, new Transit(flight, cargo));
         ACTIVE.put(level, this);
         setDirty();
+        if (origin.fuel == 0) fuelChanged(level, launcher, false);
+        for (int stop : boosts) {
+            BlockPos booster = route.boosters.get(stop);
+            if (fuel(booster) == 0) fuelChanged(level, booster, false);
+        }
         displayCargo(level, launcher, false);
         PneumaticEvents.launcherSound(level, launcher);
         PneumaticEvents.launch(level, flight);
@@ -546,7 +604,7 @@ public final class PneumaticNetwork extends SavedData {
     }
 
     @Nullable
-    private List<Integer> requiredBoosts(Route route) {
+    private static List<Integer> requiredBoosts(Route route, java.util.function.Predicate<BlockPos> fueled) {
         if (route.length <= IMPULSE_RANGE + RANGE_EPSILON) return List.of();
         var result = new ArrayList<Integer>();
         double last = 0;
@@ -554,7 +612,7 @@ public final class PneumaticNetwork extends SavedData {
         while (route.length - last > IMPULSE_RANGE + RANGE_EPSILON) {
             int farthest = -1;
             while (next < route.impulses.size() && route.impulses.get(next) - last <= IMPULSE_RANGE + RANGE_EPSILON) {
-                if (fuel(route.boosters.get(next)) > 0) farthest = next;
+                if (fueled.test(route.boosters.get(next))) farthest = next;
                 next++;
             }
             if (farthest < 0) return null;
@@ -562,6 +620,73 @@ public final class PneumaticNetwork extends SavedData {
             last = route.impulses.get(farthest);
         }
         return List.copyOf(result);
+    }
+
+    private Preflight preflight(ServerLevel level, RouteLookup lookup) {
+        if (lookup.status != Status.READY) return new Preflight(lookup.status, List.of());
+        Route route = lookup.route;
+        for (ChunkPos chunk : route.chunks)
+            if (level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null) return new Preflight(Status.UNLOADED, List.of());
+        for (Span span : route.legs)
+            if (!validPort(level, span.from) || !validPort(level, span.to)) return new Preflight(Status.INVALID, List.of());
+        BlockPos receiver = route.receiver();
+        if (receiverSpace(receiver) <= 0) return new Preflight(Status.RECEIVER_FULL, List.of());
+        List<Integer> boosts = requiredBoosts(route, pos -> fuel(pos) > 0);
+        return boosts == null ? new Preflight(Status.BOOSTER_EMPTY, List.of()) : new Preflight(Status.READY, boosts);
+    }
+
+    private int receiverSpace(BlockPos pos) {
+        Store store = stores.get(pos);
+        return RECEIVER_CAPACITY - reservations.getOrDefault(pos, 0) - (store == null ? 0 : store.receiverOccupancy());
+    }
+
+    CompoundTag diagnostics(ServerLevel level, BlockPos pos, Kind kind) {
+        var tag = new CompoundTag();
+        tag.putString("Kind", kind.name());
+        tag.putInt("Fuel", fuel(pos));
+        Store store = stores.get(pos);
+        switch (kind) {
+            case LAUNCHER -> {
+                var lookup = routes.computeIfAbsent(pos, this::findRoute);
+                var launcher = level.getBlockEntity(pos) instanceof PneumaticLauncherBlockEntity machine ? machine : null;
+                float speed = launcher == null ? 0 : Math.abs(launcher.getSpeed());
+                tag.putFloat("RPM", speed);
+                tag.putBoolean("Connected", lookup.route != null);
+                if (lookup.route != null) tag.putDouble("Length", lookup.route.length);
+                if (lookup.minimumBoosts != null) tag.putInt("Boosters", lookup.minimumBoosts.size());
+                Status status = speed == 0 ? Status.NO_POWER : store == null || store.packages.isEmpty() ? Status.NO_PACKAGE
+                        : store.fuel == 0 ? Status.NO_FUEL : preflight(level, lookup).status;
+                if (status == Status.READY && launcher.coolingDown()) status = Status.COOLDOWN;
+                if (status == Status.BOOSTER_EMPTY) addEmptyBoosterDistance(tag, lookup.route);
+                tag.putString("Status", status.name());
+            }
+            case RECEIVER -> {
+                tag.putInt("Packages", store == null ? 0 : store.packages.size());
+                tag.putInt("Capacity", receiverSpace(pos));
+                tag.putInt("Reserved", reservations.getOrDefault(pos, 0));
+                int loose = 0;
+                if (store != null && store.output != null)
+                    for (int i = 0; i < store.output.getSlots(); i++) loose += store.output.getStackInSlot(i).getCount();
+                tag.putInt("Loose", loose);
+            }
+            case SUPPORT -> {
+                int count = 0;
+                for (Direction face : Direction.values()) if (occupied(new Port(pos, face, Kind.SUPPORT))) count++;
+                tag.putInt("Spans", count);
+            }
+            case BOOSTER -> tag.putString("Status", fuel(pos) > 0 ? Status.READY.name() : Status.NO_FUEL.name());
+        }
+        return tag;
+    }
+
+    private void addEmptyBoosterDistance(CompoundTag tag, Route route) {
+        int empty = -1;
+        for (int i = 0; i < route.boosters.size(); i++) {
+            if (fuel(route.boosters.get(i)) > 0) continue;
+            if (empty >= 0) return;
+            empty = i;
+        }
+        if (empty >= 0) tag.putDouble("EmptyBoosterDistance", route.impulses.get(empty));
     }
 
     private void tick(ServerLevel level) {
@@ -602,7 +727,7 @@ public final class PneumaticNetwork extends SavedData {
                 unreserve(receiver);
                 setDirty();
                 displayCargo(level, receiver, true);
-                PneumaticEvents.clunk(level, receiver.above());
+                PneumaticEvents.receiverSound(level, receiver.above());
             }
             iterator.remove();
         }
@@ -676,6 +801,7 @@ public final class PneumaticNetwork extends SavedData {
             }
             BlockPos pos = BlockPos.of(tag.getLong("Pos"));
             network.stores.put(pos, store);
+            if (store.fuel > 0) network.indexFuel(pos, true);
             if (store.receiver && !store.packages.isEmpty())
                 network.receivers.computeIfAbsent(new ChunkPos(pos), ignored -> new HashSet<>()).add(pos);
         }

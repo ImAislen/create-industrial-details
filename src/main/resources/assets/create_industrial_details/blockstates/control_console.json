@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,join_left=false,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console"},
+    "facing=north,join_left=true,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console_join_left"},
+    "facing=north,join_left=false,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_right"},
+    "facing=north,join_left=true,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_both"},
+    "facing=east,join_left=false,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console","y":90},
+    "facing=east,join_left=true,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console_join_left","y":90},
+    "facing=east,join_left=false,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_right","y":90},
+    "facing=east,join_left=true,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_both","y":90},
+    "facing=south,join_left=false,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console","y":180},
+    "facing=south,join_left=true,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console_join_left","y":180},
+    "facing=south,join_left=false,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_right","y":180},
+    "facing=south,join_left=true,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_both","y":180},
+    "facing=west,join_left=false,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console","y":270},
+    "facing=west,join_left=true,join_right=false": {"model":"create_industrial_details:block/switches/placed_control_console_join_left","y":270},
+    "facing=west,join_left=false,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_right","y":270},
+    "facing=west,join_left=true,join_right=true": {"model":"create_industrial_details:block/switches/placed_control_console_join_both","y":270}
+  }
+}

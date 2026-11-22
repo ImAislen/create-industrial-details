@@ -1,0 +1,7 @@
+{
+  "parent": "create_industrial_details:block/switches/push_button_off",
+  "textures": {
+    "0": "create_industrial_details:block/switches/push_button",
+    "particle": "create_industrial_details:block/switches/push_button"
+  }
+}

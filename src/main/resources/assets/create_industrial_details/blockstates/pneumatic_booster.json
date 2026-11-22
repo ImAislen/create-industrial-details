@@ -1,7 +1,28 @@
 {
   "variants": {
-    "upper=false": {
-      "model": "create_industrial_details:block/pneumatic_tube/pneumatic_booster"
+    "axis=x,loaded=false,upper=false": {
+      "model": "create_industrial_details:block/pneumatic_tube/prototype_booster",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,loaded=true,upper=false": {
+      "model": "create_industrial_details:block/pneumatic_tube/prototype_booster_loaded",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,loaded=false,upper=false": {
+      "model": "create_industrial_details:block/pneumatic_tube/prototype_booster"
+    },
+    "axis=y,loaded=true,upper=false": {
+      "model": "create_industrial_details:block/pneumatic_tube/prototype_booster_loaded"
+    },
+    "axis=z,loaded=false,upper=false": {
+      "model": "create_industrial_details:block/pneumatic_tube/prototype_booster",
+      "x": 90
+    },
+    "axis=z,loaded=true,upper=false": {
+      "model": "create_industrial_details:block/pneumatic_tube/prototype_booster_loaded",
+      "x": 90
     },
     "upper=true": {
       "model": "create_industrial_details:block/pneumatic_tube/upper"

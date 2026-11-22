@@ -5,6 +5,7 @@ import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.lighting.cagedlamp.IndustrialSteelCagedLampFrequencies;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.DyeColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -57,6 +58,10 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> ITEM_VARIANT =
             DATA_COMPONENTS.registerComponentType("item_variant", builder -> builder
                     .persistent(Codec.sizeLimitedString(64)).networkSynchronized(ByteBufCodecs.stringUtf8(64)));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<DyeColor>> PUSH_BUTTON_COLOR =
+            DATA_COMPONENTS.registerComponentType("push_button_color", builder -> builder
+                    .persistent(DyeColor.CODEC).networkSynchronized(DyeColor.STREAM_CODEC));
 
     private ModDataComponents() {
     }

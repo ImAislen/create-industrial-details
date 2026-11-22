@@ -1,0 +1,227 @@
+{
+  "parent": "create_industrial_details:block/pneumatic_tube/prototype_materials",
+  "textures": {
+    "light": "minecraft:block/gray_concrete"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        28,
+        32,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    }
+  },
+  "elements": [
+    {
+      "name": "Lower terminal west",
+      "from": [3, 0, 3],
+      "to": [4, 2, 12],
+      "faces": {
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "east": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Lower terminal east",
+      "from": [12, 0, 3],
+      "to": [13, 2, 12],
+      "faces": {
+        "east": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "west": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Lower terminal back",
+      "from": [3, 0, 12],
+      "to": [13, 2, 13],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Lower terminal front",
+      "from": [3, 0, 3],
+      "to": [13, 2, 4],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Pressure jacket west",
+      "from": [2, 2, 2],
+      "to": [4, 14, 12],
+      "faces": {
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"},
+        "east": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Pressure jacket east",
+      "from": [12, 2, 2],
+      "to": [14, 14, 12],
+      "faces": {
+        "east": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"},
+        "west": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Pressure jacket back",
+      "from": [2, 2, 12],
+      "to": [14, 14, 14],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Pressure jacket front",
+      "from": [2, 2, 2],
+      "to": [14, 14, 4],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Upper terminal west",
+      "from": [3, 14, 3],
+      "to": [4, 16, 12],
+      "faces": {
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "east": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Upper terminal east",
+      "from": [12, 14, 3],
+      "to": [13, 16, 12],
+      "faces": {
+        "east": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "west": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Upper terminal back",
+      "from": [3, 14, 12],
+      "to": [13, 16, 13],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Upper terminal front",
+      "from": [3, 14, 3],
+      "to": [13, 16, 4],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Fuel compartment",
+      "from": [5, 4, 14],
+      "to": [11, 9, 15.5],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Compartment latch",
+      "from": [7, 5, 15.5],
+      "to": [9, 7, 16],
+      "faces": {
+        "east": {"texture": "#brass"},
+        "south": {"texture": "#brass"},
+        "west": {"texture": "#brass"},
+        "up": {"texture": "#brass"},
+        "down": {"texture": "#brass"}
+      }
+    },
+    {
+      "name": "Gauge bezel",
+      "from": [5.5, 10, 14],
+      "to": [10.5, 13, 15.5],
+      "faces": {
+        "east": {"texture": "#brass"},
+        "south": {"texture": "#brass"},
+        "west": {"texture": "#brass"},
+        "up": {"texture": "#brass"},
+        "down": {"texture": "#brass"}
+      }
+    },
+    {
+      "name": "Gauge dial",
+      "from": [6, 10.25, 15.5],
+      "to": [10, 12.75, 15.75],
+      "faces": {
+        "east": {"texture": "#dark"},
+        "south": {"texture": "#dark"},
+        "west": {"texture": "#dark"},
+        "up": {"texture": "#dark"},
+        "down": {"texture": "#dark"}
+      }
+    },
+    {
+      "name": "Fuel light",
+      "from": [7, 10.75, 15.75],
+      "to": [9, 12.25, 16],
+      "faces": {
+        "east": {"texture": "#light"},
+        "south": {"texture": "#light"},
+        "west": {"texture": "#light"},
+        "up": {"texture": "#light"},
+        "down": {"texture": "#light"}
+      }
+    }
+  ]
+}

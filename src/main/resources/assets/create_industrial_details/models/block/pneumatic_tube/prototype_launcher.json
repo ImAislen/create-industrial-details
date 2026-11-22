@@ -1,0 +1,245 @@
+{
+  "parent": "create_industrial_details:block/pneumatic_tube/prototype_materials",
+  "textures": {
+    "shaft": "create:block/axis",
+    "shaft_end": "create:block/axis_top"
+  },
+  "elements": [
+    {
+      "name": "Left skid",
+      "from": [0, 0, 0],
+      "to": [3, 3, 16],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Right skid",
+      "from": [13, 0, 0],
+      "to": [16, 3, 16],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Drive shaft",
+      "from": [6, 0, 6],
+      "to": [10, 2, 10],
+      "faces": {
+        "north": {"texture": "#shaft", "uv": [6, 0, 10, 2]},
+        "east": {"texture": "#shaft", "uv": [6, 0, 10, 2]},
+        "south": {"texture": "#shaft", "uv": [6, 0, 10, 2]},
+        "west": {"texture": "#shaft", "uv": [6, 0, 10, 2]},
+        "down": {"texture": "#shaft_end", "uv": [6, 6, 10, 10]}
+      }
+    },
+    {
+      "name": "Drive bearing",
+      "from": [4, 2, 4],
+      "to": [12, 3, 12],
+      "faces": {
+        "north": {"texture": "#brass"},
+        "east": {"texture": "#brass"},
+        "south": {"texture": "#brass"},
+        "west": {"texture": "#brass"},
+        "down": {"texture": "#brass"}
+      }
+    },
+    {
+      "name": "Drive housing",
+      "from": [1, 3, 1],
+      "to": [15, 14, 15],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Fuel access panel",
+      "from": [3, 5, 0.5],
+      "to": [13, 11, 1],
+      "faces": {
+        "north": {"texture": "#dark"},
+        "east": {"texture": "#dark"},
+        "south": {"texture": "#dark"},
+        "west": {"texture": "#dark"},
+        "up": {"texture": "#dark"},
+        "down": {"texture": "#dark"}
+      }
+    },
+    {
+      "name": "Fuel latch",
+      "from": [7, 7, 0],
+      "to": [9, 9, 0.5],
+      "faces": {
+        "north": {"texture": "#brass"},
+        "east": {"texture": "#brass"},
+        "south": {"texture": "#brass"},
+        "west": {"texture": "#brass"},
+        "up": {"texture": "#brass"},
+        "down": {"texture": "#brass"}
+      }
+    },
+    {
+      "name": "Loading deck",
+      "from": [0, 14, 0],
+      "to": [16, 17, 16],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Loading chamber back",
+      "from": [4, 17, 12],
+      "to": [12, 30, 14],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Loading chamber left",
+      "from": [2, 17, 5],
+      "to": [4, 30, 12],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Loading chamber right",
+      "from": [12, 17, 5],
+      "to": [14, 30, 12],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Lower left strap",
+      "from": [1, 18, 5],
+      "to": [2, 20, 12],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Lower right strap",
+      "from": [14, 18, 5],
+      "to": [15, 20, 12],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Upper left strap",
+      "from": [1, 28, 5],
+      "to": [2, 30, 12],
+      "faces": {
+        "north": {"texture": "#brass"},
+        "south": {"texture": "#brass"},
+        "west": {"texture": "#brass"},
+        "up": {"texture": "#brass"},
+        "down": {"texture": "#brass"}
+      }
+    },
+    {
+      "name": "Upper right strap",
+      "from": [14, 28, 5],
+      "to": [15, 30, 12],
+      "faces": {
+        "north": {"texture": "#brass"},
+        "east": {"texture": "#brass"},
+        "south": {"texture": "#brass"},
+        "up": {"texture": "#brass"},
+        "down": {"texture": "#brass"}
+      }
+    },
+    {
+      "name": "Outlet flange west",
+      "from": [2, 30, 2],
+      "to": [4, 32, 12],
+      "faces": {
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "east": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Outlet flange east",
+      "from": [12, 30, 2],
+      "to": [14, 32, 12],
+      "faces": {
+        "east": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "west": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Outlet flange back",
+      "from": [2, 30, 12],
+      "to": [14, 32, 14],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Outlet flange front",
+      "from": [2, 30, 2],
+      "to": [14, 32, 4],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    }
+  ]
+}

@@ -18,6 +18,7 @@ public final class ModMenuScreens {
 
     @SubscribeEvent
     public static void registerMenuScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.SWITCH_CONFIGURATION.get(), SwitchScreen::new);
         event.register(
                 ModMenus.INDUSTRIAL_STEEL_CAGED_LAMP.get(),
                 IndustrialSteelCagedLampScreen::new

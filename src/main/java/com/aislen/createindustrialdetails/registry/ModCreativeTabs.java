@@ -69,12 +69,16 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.AIR_INTAKE.get());
         output.accept(ModBlocks.CABLE_TRAY.get());
         output.accept(ModBlocks.CONTROL_BOX.get());
+        output.accept(ModBlocks.CONTROL_CONSOLE.get());
+        output.accept(ModItems.TOGGLE_SWITCH.get());
+        output.accept(ModItems.PUSH_BUTTON.get());
         output.accept(ModItems.RED_CONTROL_CABLE.get());
         output.accept(ModItems.YELLOW_CONTROL_CABLE.get());
         output.accept(ModItems.GREEN_CONTROL_CABLE.get());
         output.accept(ModItems.BLUE_CONTROL_CABLE.get());
         output.accept(ModBlocks.PNEUMATIC_LAUNCHER.get());
         output.accept(ModItems.PNEUMATIC_TUBING.get());
+        output.accept(ModItems.GLASS_PNEUMATIC_TUBING.get());
         output.accept(ModBlocks.PNEUMATIC_TUBE_SUPPORT.get());
         output.accept(ModBlocks.PNEUMATIC_BOOSTER.get());
         output.accept(ModBlocks.PNEUMATIC_RECEIVER.get());

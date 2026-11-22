@@ -1,7 +1,7 @@
 .gradle
 build/
 /logs/
-docs/
+/docs/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/**/build/
 
@@ -35,4 +35,5 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
 

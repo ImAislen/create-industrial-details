@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "create_industrial_details:pneumatic_capsule",
+    "create_industrial_details:pneumatic_capsule_10x8",
+    "create_industrial_details:pneumatic_capsule_10x12",
+    "create_industrial_details:pneumatic_capsule_12x10"
+  ]
+}

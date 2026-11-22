@@ -16,7 +16,14 @@ import net.minecraft.world.level.Level;
 import static com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticPlacement.Problem;
 
 public final class PneumaticTubingItem extends Item {
-    public PneumaticTubingItem(Properties properties) { super(properties); }
+    private final boolean glass;
+
+    public PneumaticTubingItem(Properties properties, boolean glass) {
+        super(properties);
+        this.glass = glass;
+    }
+
+    public boolean isGlass() { return glass; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -53,7 +60,7 @@ public final class PneumaticTubingItem extends Item {
                 network::connectedTo, available(player, this));
         if (problem != null) return tell(player, problem.message(curve == null ? 0 : curve.cost()));
         int cost = player.isCreative() ? 0 : curve.cost();
-        if (!network.connect(server, origin, target, curve, cost))
+        if (!network.connect(server, origin, target, curve, cost, glass))
             return tell(player, Problem.INVALID_ENDPOINT.message(0));
         PneumaticTubingSelection.clear(player, context.getHand());
         if (!player.isCreative()) {

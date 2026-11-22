@@ -1,6 +1,7 @@
 package com.aislen.createindustrialdetails.content.block.pneumatic;
 
 import com.simibubi.create.content.kinetics.base.KineticBlock;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -132,9 +133,17 @@ public class PneumaticStationBlock extends KineticBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                Player player, InteractionHand hand, BlockHitResult hit) {
+        if (kind == Kind.LAUNCHER && PackageItem.isPackage(stack)) {
+            if (player.isFakePlayer()) return ItemInteractionResult.FAIL;
+            if (level instanceof ServerLevel server) {
+                var remainder = PneumaticNetwork.get(server).insertPackage(server, base(state, pos), stack, false);
+                stack.shrink(stack.getCount() - remainder.getCount());
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (stack.is(Items.WIND_CHARGE) && (kind == Kind.LAUNCHER || kind == Kind.BOOSTER)) {
             if (level instanceof ServerLevel server) {
-                int accepted = PneumaticNetwork.get(server).insertFuel(base(state, pos), stack.getCount(), false);
+                int accepted = PneumaticNetwork.get(server).insertFuel(server, base(state, pos), stack.getCount(), false);
                 if (!player.isCreative()) stack.shrink(accepted);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -144,12 +153,24 @@ public class PneumaticStationBlock extends KineticBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (kind.tall && player.isShiftKeyDown() && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
+        if (!kind.tall || !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) return InteractionResult.PASS;
+        if (player.isShiftKeyDown()) {
             if (level instanceof ServerLevel server) {
                 boolean recovered = PneumaticNetwork.get(server).recover(base(state, pos), player);
                 player.displayClientMessage(Component.translatable(recovered
                         ? "message.create_industrial_details.pneumatic.recovered"
                         : "message.create_industrial_details.pneumatic.no_recovery"), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (kind == Kind.RECEIVER && !player.isFakePlayer()) {
+            BlockPos owner = base(state, pos);
+            if (level instanceof ServerLevel server) {
+                ItemStack capsule = PneumaticNetwork.get(server).extractPackage(server, owner, false);
+                if (capsule.isEmpty()) return InteractionResult.PASS;
+                player.setItemInHand(InteractionHand.MAIN_HAND, capsule);
+            } else if (!(level.getBlockState(owner).is(this) && level.getBlockState(owner).getValue(LOADED))) {
+                return InteractionResult.PASS;
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

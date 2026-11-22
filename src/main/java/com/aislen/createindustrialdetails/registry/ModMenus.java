@@ -2,8 +2,10 @@ package com.aislen.createindustrialdetails.registry;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.lighting.cagedlamp.IndustrialSteelCagedLampMenu;
+import com.aislen.createindustrialdetails.content.block.switches.SwitchMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.flag.FeatureFlags;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -27,6 +29,9 @@ public final class ModMenus {
                             IndustrialSteelCagedLampMenu::new
                     )
             );
+
+    public static final DeferredHolder<MenuType<?>, MenuType<SwitchMenu>> SWITCH_CONFIGURATION =
+            MENUS.register("switch_configuration", () -> new MenuType<>(SwitchMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     private ModMenus() {
     }

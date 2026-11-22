@@ -32,6 +32,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -113,7 +114,7 @@ public final class PneumaticGameTests {
             }
             if (!take.extract(null, 0, 1, true).isEmpty()) {
                 var received = take.extract(null, 0, 1, false);
-                h.assertTrue(ItemStack.matches(received, cargo), "Address, contents and package style survive both native arm targets");
+                h.assertTrue(capsuleMatches(received, cargo), "Both native arm targets preserve package data and output a capsule");
                 delivered[0]++;
             }
             queuedTicks[0] = network.peek(launcher).isEmpty() ? 0 : queuedTicks[0] + 1;
@@ -146,7 +147,7 @@ public final class PneumaticGameTests {
         var supportIn = port(support, Direction.WEST, Kind.SUPPORT);
         var boosterIn = port(booster, Direction.WEST, Kind.BOOSTER);
         link(h, first, supportIn);
-        link(h, opposite(supportIn), boosterIn);
+        link(h, opposite(supportIn), boosterIn, true);
         link(h, opposite(boosterIn), port(receiver, Direction.UP, Kind.RECEIVER));
 
         BlockPos armPos = receiver.west(2);
@@ -165,14 +166,14 @@ public final class PneumaticGameTests {
 
         var network = PneumaticNetwork.get(level);
         var cargo = cargo();
-        network.insertFuel(launcher, 1, false);
-        network.insertFuel(booster, 1, false);
+        network.insertFuel(level, launcher, 1, false);
+        network.insertFuel(level, booster, 1, false);
         network.insertPackage(level, launcher, cargo, false);
         h.assertTrue(network.dispatch(level, launcher), "Boosted route commits");
         h.assertTrue(network.removeSpan(level, first, null) && network.occupied(opposite(supportIn)),
                 "Removing one support span preserves its other link");
         h.succeedWhen(() -> {
-            h.assertTrue(ItemStack.matches(depot.getHeldItem(), cargo), "The second actual Create arm delivers the original package to a Depot"
+            h.assertTrue(capsuleMatches(depot.getHeldItem(), cargo), "The second actual Create arm delivers the capsule to a Depot"
                     + ", arm speed " + arm.getSpeed() + ", receiver loaded " + !network.peek(receiver).isEmpty());
             h.assertTrue(network.fuel(launcher) == 0 && network.fuel(booster) == 0 && network.peek(receiver).isEmpty(),
                     "A disconnected in-flight route uses only reserved fuel and yields the package once");
@@ -197,7 +198,7 @@ public final class PneumaticGameTests {
         var cargo = cargo();
         h.assertTrue(mechanical.insert(null, cargo, false).isEmpty(), "Accept addressed package from arm");
         h.assertTrue(!mechanical.insert(null, cargo, true).isEmpty(), "Reject second package");
-        network.insertFuel(launcher, 1, false);
+        network.insertFuel(level, launcher, 1, false);
         h.assertTrue(!network.dispatch(level, launcher) && network.fuel(launcher) == 1 && ItemStack.matches(network.peek(launcher), cargo),
                 "Failed route spends neither package nor fuel");
         var player = h.makeMockPlayer(GameType.SURVIVAL);
@@ -246,9 +247,12 @@ public final class PneumaticGameTests {
         h.assertTrue(!missing.isEmpty(), "Test must start with missing interior chunks");
         var cargo = cargo();
         network.insertPackage(level, launcher, cargo, false);
-        network.insertFuel(launcher, 1, false);
+        network.insertFuel(level, launcher, 1, false);
         h.assertTrue(!network.dispatch(level, launcher) && network.fuel(launcher) == 1 && ItemStack.matches(network.peek(launcher), cargo),
                 "Unavailable chunks block dispatch without consuming cargo or fuel");
+        ((PneumaticLauncherBlockEntity) level.getBlockEntity(launcher)).setSpeed(16);
+        h.assertTrue(network.diagnostics(level, launcher, Kind.LAUNCHER).getString("Status").equals("UNLOADED"),
+                "Goggles report a route with missing chunks");
         h.assertTrue(missing.stream().allMatch(chunk -> level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null),
                 "Preflight leaves the missing chunks unloaded");
         ensureLoaded(level, curve);
@@ -300,23 +304,52 @@ public final class PneumaticGameTests {
         link(h, port(launcher, Direction.UP, Kind.LAUNCHER), port(booster, Direction.WEST, Kind.BOOSTER));
         link(h, port(booster, Direction.EAST, Kind.BOOSTER), port(receiver, Direction.UP, Kind.RECEIVER));
         var cargo = cargo();
-        network.insertFuel(launcher, 16, false);
+        network.insertFuel(level, launcher, 16, false);
         network.insertPackage(level, launcher, cargo, false);
         h.assertTrue(!network.dispatch(level, launcher) && network.fuel(launcher) == 16, "An empty required booster blocks launch");
-        network.insertFuel(booster, 1, false);
-        h.assertTrue(network.dispatch(level, launcher) && network.fuel(booster) == 0, "Preflight debits the booster exactly once");
+        h.assertTrue(network.diagnostics(level, launcher, Kind.LAUNCHER).getString("Status").equals("NO_POWER"),
+                "Goggles report absent rotational power");
+        ((PneumaticLauncherBlockEntity) level.getBlockEntity(launcher)).setSpeed(16);
+        var blocked = network.diagnostics(level, launcher, Kind.LAUNCHER);
+        h.assertTrue(blocked.getString("Status").equals("BOOSTER_EMPTY") && blocked.getInt("Boosters") == 1
+                && blocked.getDouble("Length") > 64 && blocked.getDouble("EmptyBoosterDistance") > 0,
+                "Goggles explain why the boosted route is blocked and locate its empty booster");
+        var fuel = level.getCapability(Capabilities.ItemHandler.BLOCK, booster, Direction.WEST);
+        fuel.insertItem(0, new ItemStack(Items.WIND_CHARGE), true);
+        h.assertTrue(!level.getBlockState(booster).getValue(PneumaticStationBlock.LOADED), "A simulated insertion leaves the indicator dark");
+        fuel.insertItem(0, new ItemStack(Items.WIND_CHARGE), false);
+        h.assertTrue(level.getBlockState(booster).getValue(PneumaticStationBlock.LOADED)
+                && network.diagnostics(level, booster, Kind.BOOSTER).getInt("Fuel") == 1, "Automation lights the fueled booster");
+        fuel.extractItem(0, 1, false);
+        h.assertTrue(!level.getBlockState(booster).getValue(PneumaticStationBlock.LOADED), "Taking the last charge clears the indicator");
+        network.insertFuel(level, booster, 1, false);
+        h.assertTrue(network.dispatch(level, launcher) && network.fuel(booster) == 0
+                && !level.getBlockState(booster).getValue(PneumaticStationBlock.LOADED), "Dispatch debits the last booster charge and clears the light");
         network.insertPackage(level, launcher, cargo, false);
         h.assertTrue(!network.dispatch(level, launcher), "A second dispatch cannot spend the first reserved charge");
-        network.insertFuel(booster, 15, false);
+        network.insertFuel(level, booster, 15, false);
         for (int i = 1; i < PneumaticNetwork.RECEIVER_CAPACITY; i++) {
             h.assertTrue(network.dispatch(level, launcher), "A distinct receiver slot is reserved per simultaneous flight");
             network.insertPackage(level, launcher, cargo, false);
         }
         h.assertTrue(!network.dispatch(level, launcher), "Reservations account for the full receiver before any arrival");
+        h.assertTrue(network.diagnostics(level, launcher, Kind.LAUNCHER).getString("Status").equals("RECEIVER_FULL")
+                        && network.diagnostics(level, receiver, Kind.RECEIVER).getInt("Reserved") == PneumaticNetwork.RECEIVER_CAPACITY,
+                "Goggles count reservations against receiving capacity");
         var saved = network.save(new CompoundTag(), level.registryAccess());
         var loaded = PneumaticNetwork.load(saved, level.registryAccess());
         var reencoded = loaded.save(new CompoundTag(), level.registryAccess());
+        loaded.refreshFuelChunk(level, new ChunkPos(booster));
+        h.assertTrue(level.getBlockState(booster).getValue(PneumaticStationBlock.LOADED),
+                "Saved fuel restores the booster indicator");
         var flights = flightsFrom(reencoded, launcher);
+        var modern = PneumaticNetwork.Flight.load(flights.getFirst());
+        h.assertTrue(modern.distance(modern.launch() + 1) == 2 && modern.distance(modern.launch() + .5) == 1,
+                "New saved flights and fractional client time use two blocks per tick");
+        var oldFlight = flights.getFirst().copy();
+        oldFlight.remove("Speed");
+        var legacy = PneumaticNetwork.Flight.load(oldFlight);
+        h.assertTrue(legacy.distance(legacy.launch() + 1) == 4, "A legacy in-flight package retains its original progress");
         h.assertTrue(flights.size() == PneumaticNetwork.RECEIVER_CAPACITY &&
                         ItemStack.matches(ItemStack.parseOptional(level.registryAccess(), flights.getFirst().getCompound("Cargo")), cargo),
                 "Active routes and complete package components round-trip without loss");
@@ -381,6 +414,58 @@ public final class PneumaticGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
+    public static void pneumaticManualPackageTransfer(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos launcher = h.absolutePos(new BlockPos(2, 4, 2)).above(192);
+        BlockPos receiver = launcher.east(2);
+        place(level, launcher, ModBlocks.PNEUMATIC_LAUNCHER.get());
+        place(level, receiver, ModBlocks.PNEUMATIC_RECEIVER.get());
+        link(h, port(launcher, Direction.UP, Kind.LAUNCHER), port(receiver, Direction.UP, Kind.RECEIVER));
+
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var cargo = cargo();
+        cargo.set(DataComponents.CUSTOM_NAME, Component.literal("Manual delivery"));
+        PackageItem.setOrder(cargo, 71, 0, true, 0, true, null);
+        var held = cargo.copy();
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        var input = new BlockHitResult(Vec3.atCenterOf(launcher.above()), Direction.NORTH, launcher.above(), false);
+        var network = PneumaticNetwork.get(level);
+        var deployer = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "pneumatic-deployer"));
+        var automated = cargo.copy();
+        deployer.setItemInHand(InteractionHand.MAIN_HAND, automated);
+        h.assertFalse(level.getBlockState(launcher.above()).useItemOn(automated, level, deployer, InteractionHand.MAIN_HAND, input).consumesAction(),
+                "A fake player cannot use the manual loading path");
+        deployer.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        h.assertTrue(level.getBlockState(launcher.above()).useItemOn(held, level, player, InteractionHand.MAIN_HAND, input).consumesAction()
+                && held.isEmpty() && ItemStack.matches(network.peek(launcher), cargo), "Manual loading through the upper half transfers one package");
+        var second = cargo();
+        player.setItemInHand(InteractionHand.MAIN_HAND, second);
+        h.assertTrue(level.getBlockState(launcher.above()).useItemOn(second, level, player, InteractionHand.MAIN_HAND, input).consumesAction()
+                && second.getCount() == 1 && ItemStack.matches(network.peek(launcher), cargo), "Full launcher leaves held cargo intact");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var output = new BlockHitResult(Vec3.atCenterOf(receiver.above()), Direction.NORTH, receiver.above(), false);
+        h.assertFalse(level.getBlockState(receiver.above()).useWithoutItem(level, player, output).consumesAction(),
+                "An empty receiver has no package to collect");
+
+        network.insertFuel(level, launcher, 1, false);
+        motor(level, launcher.below(), 256);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(!network.peek(receiver).isEmpty(), "Wait for manually loaded cargo"))
+                .thenExecute(() -> {
+                    h.assertFalse(level.getBlockState(receiver.above()).useWithoutItem(level, deployer, output).consumesAction(),
+                            "A fake player cannot use the manual collection path");
+                    h.assertTrue(level.getBlockState(receiver.above()).useWithoutItem(level, player, output).consumesAction(),
+                            "Empty-hand use collects the package from the upper half");
+                    var capsule = player.getMainHandItem();
+                    h.assertTrue(capsuleMatches(capsule, cargo) && PackageItem.getOrderId(capsule) == 71,
+                            "The package keeps its address, contents, request data and custom name");
+                    var saved = ItemStack.parse(level.registryAccess(), capsule.save(level.registryAccess())).orElseThrow();
+                    h.assertTrue(ItemStack.matches(saved, capsule) && network.peek(receiver).isEmpty(),
+                            "The capsule style survives serialization and the Receiver yields exactly one package");
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
     public static void pneumaticTightPlacementAndDelivery(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos launcher = h.absolutePos(new BlockPos(2, 4, 2)).above(124);
@@ -424,7 +509,7 @@ public final class PneumaticGameTests {
         var cargo = cargo();
         var arm = ArmInteractionPoint.create(level, launcher, level.getBlockState(launcher));
         arm.insert(null, cargo, false);
-        network.insertFuel(launcher, 1, false);
+        network.insertFuel(level, launcher, 1, false);
         motor(level, launcher.below(), 256);
         h.succeedWhen(() -> h.assertTrue(ItemStack.matches(network.peek(receiver), cargo) && network.fuel(launcher) == 0,
                 "A powered launcher delivers the unchanged package around the tight U with one charge"));
@@ -519,39 +604,59 @@ public final class PneumaticGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void pneumaticLaunchSound(GameTestHelper h) {
+    public static void pneumaticStationSounds(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos source = h.absolutePos(new BlockPos(2, 4, 2)).above(141);
         BlockPos receiver = source.east();
         place(level, source, ModBlocks.PNEUMATIC_LAUNCHER.get());
         place(level, receiver, ModBlocks.PNEUMATIC_RECEIVER.get());
         var network = PneumaticNetwork.get(level);
-        var sounds = new LaunchSounds();
+        var sounds = new StationSounds(source, receiver.above());
         NeoForge.EVENT_BUS.register(sounds);
         try {
             network.insertPackage(level, source, cargo(), false);
-            network.insertFuel(source, 1, false);
-            h.assertTrue(!network.dispatch(level, source) && sounds.fwoomp == 0 && sounds.clunk == 1,
-                    "Insertion clunks while failed dispatch has no launch sound");
+            network.insertFuel(level, source, 1, false);
+            h.assertTrue(!network.dispatch(level, source) && sounds.fwoomp == 0 && sounds.clunk == 0,
+                    "Insertion and failed dispatch play no launcher sound");
             link(h, port(source, Direction.UP, Kind.LAUNCHER), port(receiver, Direction.UP, Kind.RECEIVER));
-            h.assertTrue(network.dispatch(level, source) && sounds.fwoomp == 1 && sounds.clunk == 1,
+            h.assertTrue(network.dispatch(level, source) && sounds.fwoomp == 1 && sounds.clunk == 0,
                     "Exactly one FWOOMP plays when dispatch commits");
-        } finally {
+            h.assertTrue(sounds.steam == 0, "Steam waits for a successful arrival");
+        } catch (RuntimeException | Error failure) {
             NeoForge.EVENT_BUS.unregister(sounds);
+            throw failure;
         }
-        h.succeed();
+        h.runAfterDelay(10, () -> {
+            try {
+                h.assertTrue(!network.peek(receiver).isEmpty() && sounds.steam == 1 && sounds.clunk == 0 && sounds.fwoomp == 1,
+                        "The stored arrival plays one steam release and the Launcher plays one FWOOMP");
+                h.succeed();
+            } finally {
+                NeoForge.EVENT_BUS.unregister(sounds);
+            }
+        });
     }
 
-    public static final class LaunchSounds {
+    public static final class StationSounds {
+        private final BlockPos launcher;
+        private final BlockPos receiver;
         int fwoomp;
         int clunk;
+        int steam;
+
+        StationSounds(BlockPos launcher, BlockPos receiver) {
+            this.launcher = launcher;
+            this.receiver = receiver;
+        }
 
         @SubscribeEvent
         public void played(PlayLevelSoundEvent.AtPosition event) {
             var key = BuiltInRegistries.SOUND_EVENT.getKey(event.getSound().value());
             if (key == null) return;
-            if (key.toString().equals("create:fwoomp")) fwoomp++;
-            if (key.toString().equals("minecraft:block.iron_trapdoor.close")) clunk++;
+            var pos = BlockPos.containing(event.getPosition());
+            if (pos.equals(launcher) && key.toString().equals("create:fwoomp")) fwoomp++;
+            if (pos.equals(receiver) && key.toString().equals("create:steam")) steam++;
+            if ((pos.equals(launcher) || pos.equals(receiver)) && key.toString().equals("minecraft:block.iron_trapdoor.close")) clunk++;
         }
     }
 
@@ -584,12 +689,12 @@ public final class PneumaticGameTests {
                             && ItemStack.matches(handler.getStackInSlot(0), named.copyWithCount(27)),
                     "Real extraction opens one package and preserves its remaining stack");
             network.insertPackage(level, source, spare, false);
-            network.insertFuel(source, 1, false);
+            network.insertFuel(level, source, 1, false);
             h.assertTrue(!network.dispatch(level, source) && network.fuel(source) == 1,
                     "Partially unpacked output still occupies a reserved receiver slot");
             var take = ArmInteractionPoint.create(level, receiver, level.getBlockState(receiver));
-            h.assertTrue(ItemStack.matches(take.extract(null, 0, 1, false), empty), "The arm can still remove unopened packages");
-            h.assertTrue(ItemStack.matches(take.extract(null, 0, 1, true), spare), "The arm cannot extract the already unpacked package");
+            h.assertTrue(capsuleMatches(take.extract(null, 0, 1, false), empty), "The arm can still remove unopened packages");
+            h.assertTrue(capsuleMatches(take.extract(null, 0, 1, true), spare), "The arm cannot extract the already unpacked package");
             var saved = network.save(new CompoundTag(), level.registryAccess());
             var restored = PneumaticNetwork.load(saved, level.registryAccess());
             h.assertTrue(ItemStack.matches(restored.receiverOutput(level, receiver, 0, 64, true), named.copyWithCount(27))
@@ -652,8 +757,126 @@ public final class PneumaticGameTests {
         var level = h.getLevel();
         var network = PneumaticNetwork.get(level);
         h.assertTrue(network.insertPackage(level, source, stack, false).isEmpty(), "Package loads");
-        network.insertFuel(source, 1, false);
+        network.insertFuel(level, source, 1, false);
         h.assertTrue(network.dispatch(level, source), "Package dispatches");
+    }
+
+    @GameTest(template = "empty")
+    public static void pneumaticGlassPlacementAndRecovery(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos source = h.absolutePos(new BlockPos(2, 4, 2)).above(166);
+        BlockPos receiver = source.east();
+        place(level, source, ModBlocks.PNEUMATIC_LAUNCHER.get());
+        place(level, receiver, ModBlocks.PNEUMATIC_RECEIVER.get());
+        Port start = port(source, Direction.UP, Kind.LAUNCHER);
+        Port end = port(receiver, Direction.UP, Kind.RECEIVER);
+        var curve = new PneumaticSpline(start, end);
+        ensureLoaded(level, curve);
+        var glass = ModItems.GLASS_PNEUMATIC_TUBING.get();
+        var tubing = new ItemStack(glass, 16);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(source));
+        player.setItemInHand(InteractionHand.MAIN_HAND, tubing);
+        glass.useOn(context(level, player, source.above(), Direction.UP));
+        glass.useOn(context(level, player, receiver.above(), Direction.UP));
+        var network = PneumaticNetwork.get(level);
+        h.assertTrue(network.occupied(start) && tubing.getCount() == 16 - curve.cost(), "Glass uses the same ports and arc length cost");
+        var saved = network.save(new CompoundTag(), level.registryAccess());
+        var restored = PneumaticNetwork.load(saved, level.registryAccess());
+        var span = restored.spansIn(new ChunkPos(source)).stream().filter(link -> link.from().equals(start)).findFirst().orElseThrow();
+        h.assertTrue(span.glass() && span.curve().length() == curve.length(), "Glass styling persists with identical spline geometry");
+        var oldSpan = span.save();
+        oldSpan.remove("Glass");
+        h.assertTrue(!PneumaticNetwork.Span.load(oldSpan).glass(), "Legacy spans default to industrial steel");
+        h.assertTrue(network.removeSpan(level, start, player) && PneumaticTubingItem.available(player, glass) == 16,
+                "Wrench removal returns the original tubing style");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pneumaticWrenchTargetsSpanBetweenSupports(GameTestHelper h) {
+        var level = h.getLevel();
+        var network = PneumaticNetwork.get(level);
+        BlockPos start = h.absolutePos(new BlockPos(2, 4, 2)).above(176);
+        BlockPos middle = start.east(8);
+        BlockPos end = middle.east(5);
+        var state = ModBlocks.PNEUMATIC_TUBE_SUPPORT.get().defaultBlockState()
+                .setValue(PneumaticStationBlock.AXIS, Direction.Axis.X);
+        for (var pos : List.of(start, middle, end)) level.setBlockAndUpdate(pos, state);
+        var from = port(start, Direction.EAST, Kind.SUPPORT);
+        var to = port(middle, Direction.WEST, Kind.SUPPORT);
+        var curve = new PneumaticSpline(from, to);
+        ensureLoaded(level, curve);
+        h.assertTrue(network.connect(level, from, to, curve, curve.cost(), true), "Connect paid glass tubing");
+        link(h, opposite(to), port(end, Direction.WEST, Kind.SUPPORT));
+
+        var player = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "tube-wrench-test"));
+        var eye = Vec3.atCenterOf(start.east(4).north(3));
+        player.setPos(eye.subtract(0, player.getEyeHeight(), 0));
+        player.setYRot(0);
+        player.setXRot(0);
+        var hit = PneumaticSpanTargeting.pick(player, null, network::spansIn);
+        h.assertTrue(hit != null && hit.span().from().equals(from), "Ray selects glass tube away from either support");
+        var request = PneumaticEvents.SpanRemoval.of(hit.span());
+        player.setShiftKeyDown(true);
+        h.assertFalse(PneumaticEvents.removeSpan(player, request), "Removal needs a Create wrench");
+        player.setShiftKeyDown(false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+        h.assertFalse(PneumaticEvents.removeSpan(player, request), "Removal needs sneaking");
+        player.setShiftKeyDown(true);
+        player.setPos(eye.subtract(0, player.getEyeHeight(), 4));
+        h.assertFalse(PneumaticEvents.removeSpan(player, request), "The span is out of reach");
+        player.setPos(eye.subtract(0, player.getEyeHeight(), 0));
+        var obstruction = start.east(4).north();
+        level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+        h.assertFalse(PneumaticEvents.removeSpan(player, request), "A solid block occludes wrench targeting");
+        level.removeBlock(obstruction, false);
+
+        h.assertTrue(PneumaticEvents.removeSpan(player, request), "Shift-wrench removes the directly targeted span");
+        h.assertFalse(PneumaticEvents.removeSpan(player, request), "A repeated request cannot refund the same span");
+        player.setPos(eye.add(6, -player.getEyeHeight(), 0));
+        h.assertFalse(PneumaticEvents.removeSpan(player, request), "A stale request cannot remove the newly targeted span");
+        h.assertTrue(!network.occupied(from) && !network.occupied(to) && network.occupied(opposite(to)),
+                "Only the selected connection is gone");
+        for (var pos : List.of(start, middle, end))
+            h.assertTrue(level.getBlockState(pos).is(state.getBlock()), "All supports stay placed");
+        h.assertTrue(PneumaticTubingItem.available(player, ModItems.GLASS_PNEUMATIC_TUBING.get()) == curve.cost(),
+                "Survival removal returns the paid glass tubing");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pneumaticSupportMounting(GameTestHelper h) {
+        var level = h.getLevel();
+        var block = ModBlocks.PNEUMATIC_TUBE_SUPPORT.get();
+        h.assertTrue(block.defaultBlockState().getValue(PneumaticSupportBlock.MOUNT) == PneumaticSupportBlock.Mount.FREE,
+                "Legacy supports retain their freestanding geometry");
+        BlockPos base = h.absolutePos(new BlockPos(2, 4, 2)).above(172);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block));
+        Direction[] faces = {Direction.UP, Direction.DOWN, Direction.WEST};
+        PneumaticSupportBlock.Mount[] mounts = {PneumaticSupportBlock.Mount.DOWN, PneumaticSupportBlock.Mount.UP,
+                PneumaticSupportBlock.Mount.EAST};
+        for (int i = 0; i < faces.length; i++) {
+            Direction face = faces[i];
+            BlockPos backing = base.south(i * 3);
+            BlockPos pos = backing.relative(face);
+            level.setBlockAndUpdate(backing, Blocks.STONE.defaultBlockState());
+            var state = block.getStateForPlacement(new BlockPlaceContext(context(level, player, backing, face)));
+            h.assertTrue(state != null && state.getValue(PneumaticSupportBlock.MOUNT) == mounts[i]
+                            && state.getValue(PneumaticStationBlock.AXIS) != face.getAxis(),
+                    "New mounting style follows the clicked face and keeps ports parallel to the backing");
+            level.setBlockAndUpdate(pos, state);
+            var portFace = Direction.get(Direction.AxisDirection.POSITIVE, state.getValue(PneumaticStationBlock.AXIS));
+            var port = PneumaticStationBlock.port(state, pos, portFace);
+            h.assertTrue(port.center().equals(Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(portFace.getNormal()).scale(.5))),
+                    "Decorative mounting keeps the established port offset");
+            level.removeBlock(backing, false);
+            h.assertTrue(level.getBlockState(pos).is(block) && PneumaticNetwork.validPort(level, port),
+                    "Removing the backing leaves the support and port intact");
+        }
+        h.succeed();
     }
 
     private static List<CompoundTag> flightsFrom(CompoundTag snapshot, BlockPos launcher) {
@@ -684,6 +907,13 @@ public final class PneumaticGameTests {
         return cargo;
     }
 
+    private static boolean capsuleMatches(ItemStack capsule, ItemStack cargo) {
+        return capsule.getItem() instanceof PneumaticPackageItem && capsule.getCount() == cargo.getCount()
+                && capsule.getComponents().equals(cargo.getComponents())
+                && PackageItem.getWidth(capsule) == PackageItem.getWidth(cargo)
+                && PackageItem.getHeight(capsule) == PackageItem.getHeight(cargo);
+    }
+
     private static Port port(BlockPos pos, Direction face, Kind kind) { return new Port(pos, face, kind); }
     private static Port opposite(Port port) { return new Port(port.pos(), port.face().getOpposite(), port.kind()); }
     private static PneumaticNetwork.Span span(Port from, Port to) {
@@ -691,9 +921,13 @@ public final class PneumaticGameTests {
     }
 
     private static void link(GameTestHelper h, Port from, Port to) {
+        link(h, from, to, false);
+    }
+
+    private static void link(GameTestHelper h, Port from, Port to, boolean glass) {
         var curve = new PneumaticSpline(from, to);
         ensureLoaded(h.getLevel(), curve);
-        h.assertTrue(PneumaticNetwork.get(h.getLevel()).connect(h.getLevel(), from, to, curve, 0), "Construct test spline");
+        h.assertTrue(PneumaticNetwork.get(h.getLevel()).connect(h.getLevel(), from, to, curve, 0, glass), "Construct test spline");
     }
 
     private static void ensureLoaded(ServerLevel level, PneumaticSpline curve) {

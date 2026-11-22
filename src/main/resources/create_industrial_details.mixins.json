@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.aislen.createindustrialdetails.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["PneumaticGogglesMixin"],
+  "injectors": {"defaultRequire": 1}
+}

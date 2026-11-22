@@ -2,6 +2,8 @@ package com.aislen.createindustrialdetails.content.block.cable;
 
 import com.mojang.logging.LogUtils;
 import com.aislen.createindustrialdetails.content.block.cable.individual.*;
+import com.aislen.createindustrialdetails.content.block.switches.ControlConsoleBlock;
+import com.aislen.createindustrialdetails.content.block.switches.SwitchContainerBlockEntity;
 import it.unimi.dsi.fastutil.longs.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +31,8 @@ public final class CableNetworkManager {
         if (known != null) return known;
         var chunk = loadedPosition(pos); var state = chunk == null ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos);
         var block = state.getBlock();
-        return block instanceof CableTrayBlock || IndividualCableComponents.isHost(state) || block instanceof ControlBoxBlock ? key(node) : 0;
+        return block instanceof CableTrayBlock || IndividualCableComponents.isHost(state)
+                || block instanceof ControlBoxBlock || block instanceof ControlConsoleBlock ? key(node) : 0;
 
     }
     private long key(Node node) { return nodeIds.computeIfAbsent(node, n -> { long id = nextNode++; nodes.put(id, n); return id; }); }
@@ -38,7 +41,8 @@ public final class CableNetworkManager {
         if (node.span != null) return loadedPosition(node.span.to()) != null && node.span.start().exists(level, node.color)
                 && node.span.end().exists(level, node.color) && CableSpans.get(level).at(node.pos).contains(node.span);
         BlockState state = state(key);
-        return state.getBlock() instanceof CableTrayBlock || IndividualCableComponents.isHost(state)
+        return state.getBlock() instanceof CableTrayBlock || state.getBlock() instanceof ControlConsoleBlock
+                || IndividualCableComponents.isHost(state)
                 && IndividualCableComponents.primary(state, node.color) != CableRoute.NONE
                 && loadedChunk(key).getBlockEntity(node.pos, LevelChunk.EntityCreationType.CHECK) != null;
     }
@@ -170,7 +174,9 @@ public final class CableNetworkManager {
         var chunk = loadedPosition(pos); var current = chunk == null ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos);
         if (IndividualCableComponents.isHost(previous) && IndividualCableComponents.isHost(current) && previous.getBlock() == current.getBlock() && !previous.equals(current))
             colors.removeIf(color -> IndividualCableComponents.primary(previous, color) == IndividualCableComponents.primary(current, color));
-        if (!(previous.getBlock() instanceof CableTrayBlock || previous.getBlock() instanceof ControlBoxBlock || current.getBlock() instanceof CableTrayBlock || current.getBlock() instanceof ControlBoxBlock))
+        if (!(previous.getBlock() instanceof CableTrayBlock || previous.getBlock() instanceof ControlBoxBlock
+                || previous.getBlock() instanceof ControlConsoleBlock || current.getBlock() instanceof CableTrayBlock
+                || current.getBlock() instanceof ControlBoxBlock || current.getBlock() instanceof ControlConsoleBlock))
             colors.removeIf(color -> !(IndividualCableComponents.isHost(previous) && IndividualCableComponents.primary(previous, color) != CableRoute.NONE)
                     && !(IndividualCableComponents.isHost(current) && IndividualCableComponents.primary(current, color) != CableRoute.NONE));
         topologyChanged(pos, colors);
@@ -211,7 +217,7 @@ public final class CableNetworkManager {
         return new ChannelState(snapshot, network != null && network.valid && network.activeSources != 0,
                 network != null && network.valid && network.hasTray);
     }
-    void sourceChanged(BlockPos pos) {
+    public void sourceChanged(BlockPos pos) {
         Set<Network> attached = sources.get(pos.asLong());
         if (attached != null) for (Network network : attached) refresh(network);
         if (!processing) flushNotifications();
@@ -324,10 +330,18 @@ public final class CableNetworkManager {
         for (SourcePort port : network.sources) {
             BlockPos pos = BlockPos.of(port.position);
             LevelChunk chunk = loadedPosition(pos);
-            if (chunk == null || !(chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK) instanceof ControlBoxBlockEntity box)) continue;
-            if (box.canConnectCable(port.side)) network.activeSources++;
+            if (chunk == null) continue;
+            var source = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
             ControlChannel channel = network.color.channel;
-            signals = channel.write(signals, Math.max(channel.read(signals), box.getSignal(channel, port.side)));
+            int strength;
+            if (source instanceof ControlBoxBlockEntity box && port.side != null) {
+                if (box.canConnectCable(port.side)) network.activeSources++;
+                strength = box.getSignal(channel, port.side);
+            } else if (source instanceof SwitchContainerBlockEntity console && port.side == null && !console.isRemoved()) {
+                network.activeSources++;
+                strength = console.cableSignal(channel);
+            } else continue;
+            signals = channel.write(signals, Math.max(channel.read(signals), strength));
         }
         if (signals == network.signals) return;
         network.signals = signals;
@@ -378,7 +392,8 @@ public final class CableNetworkManager {
         if (!observers.containsKey(pos) && !conductive(pos)) { nodeIds.remove(node); nodes.remove(pos); }
     }
 
-    private record SourcePort(long position, Direction side) {}
+    // Consoles are a source at their own network node, with no external socket.
+    private record SourcePort(long position, @org.jetbrains.annotations.Nullable Direction side) {}
 
     private final class Network {
         final IndividualCableColor color;
@@ -425,6 +440,16 @@ public final class CableNetworkManager {
             BlockPos pos = node.pos;
             if (node.span != null) { endpoint(node.span.start()); endpoint(node.span.end()); return; }
             BlockState tray = state(key);
+            if (tray.getBlock() instanceof ControlConsoleBlock) {
+                network.sources.add(new SourcePort(pos.asLong(), null));
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    if (side.getAxis() == tray.getValue(ControlConsoleBlock.FACING).getAxis()) continue;
+                    BlockPos neighbor = pos.relative(side);
+                    long next = CableNetworkManager.this.key(neighbor, node.color);
+                    if (ControlConsoleBlock.links(tray, state(next), side)) add(next);
+                }
+                return;
+            }
             if (tray.getBlock() instanceof CableTrayBlock) network.hasTray = true;
             if (IndividualCableComponents.isHost(tray)) {
                 for (var link : IndividualCableTopology.links(level, pos, node.color))
@@ -475,16 +500,24 @@ public final class CableNetworkManager {
                 return true;
             }
             LevelChunkSection current = sections[section];
-            if (cell == 0 && !current.maybeHas(state -> state.getBlock() instanceof CableTrayBlock || IndividualCableComponents.isHost(state))) { section++; return false; }
+            if (cell == 0 && !current.maybeHas(ChunkScan::conductiveBlock)) { section++; return false; }
             int x = cell & 15, z = cell >> 4 & 15, y = cell >> 8;
-            if (current.getBlockState(x, y, z).getBlock() instanceof CableTrayBlock || IndividualCableComponents.isHost(current.getBlockState(x, y, z))) {
+            BlockState state = current.getBlockState(x, y, z);
+            if (conductiveBlock(state)) {
                 BlockPos pos = new BlockPos(chunk.getPos().getMinBlockX() + x, chunk.getMinBuildHeight() + section * 16 + y, chunk.getPos().getMinBlockZ() + z);
-                CableSpans.get(level).validate(pos);
-                CableSpans.get(level).validate(pos);
+                if (!(state.getBlock() instanceof ControlConsoleBlock)) {
+                    CableSpans.get(level).validate(pos);
+                    CableSpans.get(level).validate(pos);
+                }
                 topologyChanged(pos, Blocks.AIR.defaultBlockState());
             }
             if (++cell == 4096) { cell = 0; section++; }
             return false;
+        }
+
+        private static boolean conductiveBlock(BlockState state) {
+            return state.getBlock() instanceof CableTrayBlock || state.getBlock() instanceof ControlConsoleBlock
+                    || IndividualCableComponents.isHost(state);
         }
     }
 }

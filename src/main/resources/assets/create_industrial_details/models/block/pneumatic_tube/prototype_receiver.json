@@ -1,0 +1,233 @@
+{
+  "parent": "create_industrial_details:block/pneumatic_tube/prototype_materials",
+  "elements": [
+    {
+      "name": "Bottom output rim west",
+      "from": [2, 0, 2],
+      "to": [4, 2, 12],
+      "faces": {
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"},
+        "east": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Bottom output rim east",
+      "from": [12, 0, 2],
+      "to": [14, 2, 12],
+      "faces": {
+        "east": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"},
+        "west": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Bottom output rim back",
+      "from": [2, 0, 12],
+      "to": [14, 2, 14],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Bottom output rim front",
+      "from": [2, 0, 2],
+      "to": [14, 2, 4],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Unpacker left casing",
+      "from": [0, 2, 0],
+      "to": [5, 13, 16],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Unpacker right casing",
+      "from": [11, 2, 0],
+      "to": [16, 13, 16],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Unpacker back",
+      "from": [5, 2, 8],
+      "to": [11, 13, 16],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Unpacker lintel",
+      "from": [5, 9, 0],
+      "to": [11, 13, 8],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Output recess lining",
+      "from": [5, 2, 7.5],
+      "to": [11, 9, 8],
+      "faces": {
+        "north": {"texture": "#dark"},
+        "down": {"texture": "#dark"}
+      }
+    },
+    {
+      "name": "Collection tray",
+      "from": [0, 13, 0],
+      "to": [16, 17, 16],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Left loading guide",
+      "from": [0.5, 17, 1],
+      "to": [1.5, 27, 9],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Right loading guide",
+      "from": [14.5, 17, 1],
+      "to": [15.5, 27, 9],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Receiver column",
+      "from": [5, 17, 10],
+      "to": [11, 26, 14],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Catch shoe",
+      "from": [5.5, 19, 6.5],
+      "to": [10.5, 21, 10],
+      "faces": {
+        "north": {"texture": "#dark"},
+        "east": {"texture": "#dark"},
+        "west": {"texture": "#dark"},
+        "up": {"texture": "#dark"},
+        "down": {"texture": "#dark"}
+      }
+    },
+    {
+      "name": "Catch collar",
+      "from": [3, 26, 7],
+      "to": [13, 28, 15],
+      "faces": {
+        "north": {"texture": "#iron"},
+        "east": {"texture": "#iron"},
+        "south": {"texture": "#iron"},
+        "west": {"texture": "#iron"},
+        "up": {"texture": "#iron"},
+        "down": {"texture": "#iron"}
+      }
+    },
+    {
+      "name": "Catch collar face",
+      "from": [5, 26.5, 6.5],
+      "to": [11, 27.5, 7],
+      "faces": {
+        "north": {"texture": "#brass"},
+        "east": {"texture": "#brass"},
+        "west": {"texture": "#brass"},
+        "up": {"texture": "#brass"},
+        "down": {"texture": "#brass"}
+      }
+    },
+    {
+      "name": "Open inlet flange west",
+      "from": [2, 28, 6.5],
+      "to": [4, 32, 12],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "east": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Open inlet flange east",
+      "from": [12, 28, 6.5],
+      "to": [14, 32, 12],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"},
+        "west": {"texture": "#steel"}
+      }
+    },
+    {
+      "name": "Open inlet flange back",
+      "from": [2, 28, 12],
+      "to": [14, 32, 14],
+      "faces": {
+        "north": {"texture": "#steel"},
+        "east": {"texture": "#steel"},
+        "south": {"texture": "#steel"},
+        "west": {"texture": "#steel"},
+        "up": {"texture": "#steel"},
+        "down": {"texture": "#steel"}
+      }
+    }
+  ]
+}

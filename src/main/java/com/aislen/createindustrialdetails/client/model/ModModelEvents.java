@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.beam.IndustrialSteelBeamBlock;
+import com.aislen.createindustrialdetails.content.block.switches.SwitchMount;
 import com.aislen.createindustrialdetails.content.block.woodenbeam.WoodenBeamMaterial;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.content.decoration.girder.GirderBlock;
@@ -75,6 +76,7 @@ public final class ModModelEvents {
             ModelEvent.RegisterAdditional event
     ) {
         ControlBoxRenderer.registerModels(event);
+        SwitchContainerModel.registerModels(event);
         for (var color : IndividualCableColor.values()) {
             event.register(ModelResourceLocation.standalone(id(color.modelPath())));
             event.register(ModelResourceLocation.standalone(id(color.modelPath() + "_elevated")));
@@ -125,6 +127,20 @@ public final class ModModelEvents {
     ) {
         Map<ModelResourceLocation, BakedModel> models =
                 event.getModels();
+
+        var switchModels = new java.util.HashMap<SwitchMount, SwitchContainerModel>();
+        for (var host : java.util.List.of(ModBlocks.SWITCH_CONTAINER.get(), ModBlocks.CONTROL_CONSOLE.get())) {
+            for (BlockState state : host.getStateDefinition().getPossibleStates()) {
+                models.computeIfPresent(BlockModelShaper.stateToModelLocation(state), (key, original) -> {
+                    var mount = host.mount(state);
+                    var existing = switchModels.get(mount);
+                    if (existing != null) return existing.withBody(original);
+                    var model = new SwitchContainerModel(original, mount, models);
+                    switchModels.put(mount, model);
+                    return model;
+                });
+            }
+        }
 
         var cableModels = new java.util.IdentityHashMap<BakedModel, BakedModel>();
         for (BlockState state : ModBlocks.INDIVIDUAL_CONTROL_CABLE.get().getStateDefinition().getPossibleStates())

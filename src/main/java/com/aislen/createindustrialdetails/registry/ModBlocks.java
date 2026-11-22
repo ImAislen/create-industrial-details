@@ -1,7 +1,10 @@
 package com.aislen.createindustrialdetails.registry;
 
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticStationBlock;
+import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticSupportBlock;
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticLauncherBlock;
+import com.aislen.createindustrialdetails.content.block.switches.SwitchContainerBlock;
+import com.aislen.createindustrialdetails.content.block.switches.ControlConsoleBlock;
 import com.aislen.createindustrialdetails.content.block.cable.individual.IndividualCableBlock;
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.trench.*;
@@ -73,10 +76,19 @@ public final class ModBlocks {
     }
 
 
+    public static final DeferredBlock<SwitchContainerBlock> SWITCH_CONTAINER =
+            BLOCKS.register("switch_container", () -> new SwitchContainerBlock(BlockBehaviour.Properties.of()
+                    .strength(.5f).sound(SoundType.METAL).noCollission().noOcclusion()
+                    .pushReaction(PushReaction.DESTROY)));
+
+    public static final DeferredBlock<ControlConsoleBlock> CONTROL_CONSOLE =
+            registerBlockWithItem("control_console", () -> new ControlConsoleBlock(BlockBehaviour.Properties.of()
+                    .strength(2).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
+
     public static final DeferredBlock<PneumaticLauncherBlock> PNEUMATIC_LAUNCHER =
             registerBlockWithItem("pneumatic_launcher", () -> new PneumaticLauncherBlock(pneumaticProperties()));
     public static final DeferredBlock<PneumaticStationBlock> PNEUMATIC_TUBE_SUPPORT =
-            registerPneumaticStation("pneumatic_tube_support", PneumaticStationBlock.Kind.SUPPORT);
+            registerBlockWithItem("pneumatic_tube_support", () -> new PneumaticSupportBlock(pneumaticProperties()));
     public static final DeferredBlock<PneumaticStationBlock> PNEUMATIC_BOOSTER =
             registerPneumaticStation("pneumatic_booster", PneumaticStationBlock.Kind.BOOSTER);
     public static final DeferredBlock<PneumaticStationBlock> PNEUMATIC_RECEIVER =

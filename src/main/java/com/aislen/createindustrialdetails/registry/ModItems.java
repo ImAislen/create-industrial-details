@@ -1,6 +1,9 @@
 package com.aislen.createindustrialdetails.registry;
 
+import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticPackageItem;
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticTubingItem;
+import com.aislen.createindustrialdetails.content.block.switches.SwitchItem;
+import com.aislen.createindustrialdetails.content.block.switches.SwitchType;
 import com.aislen.createindustrialdetails.content.block.cable.individual.IndividualCableColor;
 import com.aislen.createindustrialdetails.content.block.cable.individual.IndividualCableItem;
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
@@ -18,8 +21,25 @@ public final class ModItems {
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(CreateIndustrialDetails.MOD_ID);
 
+    public static final DeferredItem<SwitchItem> TOGGLE_SWITCH = ITEMS.register("toggle_switch",
+            () -> new SwitchItem(ModBlocks.SWITCH_CONTAINER.get(), new Item.Properties(), SwitchType.TOGGLE_SWITCH));
+    public static final DeferredItem<SwitchItem> PUSH_BUTTON = ITEMS.register("push_button",
+            () -> new SwitchItem(ModBlocks.SWITCH_CONTAINER.get(), new Item.Properties(), SwitchType.PUSH_BUTTON));
+
     public static final DeferredItem<PneumaticTubingItem> PNEUMATIC_TUBING =
-            ITEMS.register("pneumatic_tubing", () -> new PneumaticTubingItem(new Item.Properties()));
+            ITEMS.register("pneumatic_tubing", () -> new PneumaticTubingItem(new Item.Properties(), false));
+
+    public static final DeferredItem<PneumaticTubingItem> GLASS_PNEUMATIC_TUBING =
+            ITEMS.register("glass_pneumatic_tubing", () -> new PneumaticTubingItem(new Item.Properties(), true));
+
+    public static final DeferredItem<PneumaticPackageItem> PNEUMATIC_CAPSULE =
+            ITEMS.register("pneumatic_capsule", () -> new PneumaticPackageItem(12, 12, 23));
+    public static final DeferredItem<PneumaticPackageItem> PNEUMATIC_CAPSULE_10X8 =
+            ITEMS.register("pneumatic_capsule_10x8", () -> new PneumaticPackageItem(10, 8, 18));
+    public static final DeferredItem<PneumaticPackageItem> PNEUMATIC_CAPSULE_10X12 =
+            ITEMS.register("pneumatic_capsule_10x12", () -> new PneumaticPackageItem(10, 12, 22));
+    public static final DeferredItem<PneumaticPackageItem> PNEUMATIC_CAPSULE_12X10 =
+            ITEMS.register("pneumatic_capsule_12x10", () -> new PneumaticPackageItem(12, 10, 21));
 
     public static final DeferredItem<IndividualCableItem> RED_CONTROL_CABLE =
             ITEMS.register("red_control_cable", () -> new IndividualCableItem(new Item.Properties(),

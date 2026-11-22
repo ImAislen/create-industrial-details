@@ -1,7 +1,7 @@
 {
   "variants": {
     "upper=false": {
-      "model": "create_industrial_details:block/pneumatic_tube/pneumatic_launcher_resolved"
+      "model": "create_industrial_details:block/pneumatic_tube/prototype_launcher"
     },
     "upper=true": {
       "model": "create_industrial_details:block/pneumatic_tube/upper"

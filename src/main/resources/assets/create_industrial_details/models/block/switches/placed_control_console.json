@@ -1,0 +1,7 @@
+{
+  "parent": "create_industrial_details:block/switches/control_console",
+  "textures": {
+    "0": "create_industrial_details:block/switches/control_console",
+    "particle": "create_industrial_details:block/switches/control_console"
+  }
+}

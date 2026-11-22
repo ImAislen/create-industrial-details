@@ -46,6 +46,8 @@ public final class PneumaticLauncherBlockEntity extends KineticBlockEntity {
         }
     }
 
+    boolean coolingDown() { return cooldown > 0; }
+
     public void packageLoaded() { retryAt = 0; }
 
     @Override

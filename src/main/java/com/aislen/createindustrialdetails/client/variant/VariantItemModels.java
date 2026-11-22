@@ -4,9 +4,12 @@ import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketBlockItem;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketStyle;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
+import com.aislen.createindustrialdetails.registry.ModDataComponents;
+import com.aislen.createindustrialdetails.registry.ModItems;
 import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,9 +22,16 @@ public final class VariantItemModels {
 
     @SubscribeEvent
     public static void registerItemProperties(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> ItemProperties.register(ModBlocks.SMALL_STEEL_WALL_BRACKET.asItem(),
+        event.enqueueWork(() -> {
+            ItemProperties.register(ModBlocks.SMALL_STEEL_WALL_BRACKET.asItem(),
                 ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "small_steel_wall_bracket_straight"),
                 (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
-                        SmallSteelWallBracketBlockItem.style(stack) == SmallSteelWallBracketStyle.STRAIGHT ? 1.0F : 0.0F));
+                        SmallSteelWallBracketBlockItem.style(stack) == SmallSteelWallBracketStyle.STRAIGHT ? 1.0F : 0.0F);
+            ItemProperties.register(ModItems.PUSH_BUTTON.get(),
+                    ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "push_button_dyed"),
+                    (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
+                            stack.getOrDefault(ModDataComponents.PUSH_BUTTON_COLOR.get(), DyeColor.GREEN) == DyeColor.GREEN
+                                    ? 0 : 1);
+        });
     }
 }

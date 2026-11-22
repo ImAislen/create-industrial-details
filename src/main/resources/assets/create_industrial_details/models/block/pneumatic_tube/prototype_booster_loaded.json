@@ -1,0 +1,6 @@
+{
+  "parent": "create_industrial_details:block/pneumatic_tube/prototype_booster",
+  "textures": {
+    "light": "minecraft:block/lime_concrete"
+  }
+}

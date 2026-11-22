@@ -1,0 +1,7 @@
+{
+  "parent": "create_industrial_details:block/switches/toggle_switch_on",
+  "textures": {
+    "0": "create_industrial_details:block/switches/toggle_switch",
+    "particle": "create_industrial_details:block/switches/toggle_switch"
+  }
+}
