@@ -443,7 +443,6 @@ public final class CableNetworkManager {
             if (tray.getBlock() instanceof ControlConsoleBlock) {
                 network.sources.add(new SourcePort(pos.asLong(), null));
                 for (Direction side : Direction.Plane.HORIZONTAL) {
-                    if (side.getAxis() == tray.getValue(ControlConsoleBlock.FACING).getAxis()) continue;
                     BlockPos neighbor = pos.relative(side);
                     long next = CableNetworkManager.this.key(neighbor, node.color);
                     if (ControlConsoleBlock.links(tray, state(next), side)) add(next);

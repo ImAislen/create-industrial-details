@@ -130,7 +130,18 @@ public class SwitchContainerBlock extends Block implements EntityBlock, IWrencha
                                                BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof SwitchContainerBlockEntity container)) return InteractionResult.PASS;
         int slot = container.target(hit, player);
-        if (container.instance(slot) == null) return InteractionResult.PASS;
+        SwitchInstance instance = container.instance(slot);
+        if (instance == null) return InteractionResult.PASS;
+        if (player.isShiftKeyDown()) {
+            if (!player.mayBuild() || !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()) {
+                return InteractionResult.PASS;
+            }
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
+                        new SwitchMenu(id, inventory, container, slot), Component.translatable(instance.type.translationKey())));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.isClientSide) return InteractionResult.SUCCESS;
         container.operate(slot, player);
         return InteractionResult.CONSUME;
@@ -138,16 +149,7 @@ public class SwitchContainerBlock extends Block implements EntityBlock, IWrencha
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof SwitchContainerBlockEntity container)
-                || context.getPlayer() == null || !context.getPlayer().mayBuild()) return InteractionResult.PASS;
-        int slot = container.target(hit(context), context.getPlayer());
-        SwitchInstance instance = container.instance(slot);
-        if (instance == null) return InteractionResult.PASS;
-        if (context.getPlayer() instanceof ServerPlayer player) {
-            player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
-                    new SwitchMenu(id, inventory, container, slot), Component.translatable(instance.type.translationKey())));
-        }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        return InteractionResult.PASS;
     }
 
     @Override

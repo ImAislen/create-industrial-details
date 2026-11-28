@@ -6,6 +6,7 @@ import java.util.Map;
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.beam.IndustrialSteelBeamBlock;
 import com.aislen.createindustrialdetails.content.block.switches.SwitchMount;
+import com.aislen.createindustrialdetails.content.block.switches.ControlConsoleBlock;
 import com.aislen.createindustrialdetails.content.block.woodenbeam.WoodenBeamMaterial;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.content.decoration.girder.GirderBlock;
@@ -17,6 +18,7 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -132,9 +134,15 @@ public final class ModModelEvents {
         for (var host : java.util.List.of(ModBlocks.SWITCH_CONTAINER.get(), ModBlocks.CONTROL_CONSOLE.get())) {
             for (BlockState state : host.getStateDefinition().getPossibleStates()) {
                 models.computeIfPresent(BlockModelShaper.stateToModelLocation(state), (key, original) -> {
+                    boolean corner = host instanceof ControlConsoleBlock
+                            && state.getValue(ControlConsoleBlock.SHAPE) != StairsShape.STRAIGHT;
                     var mount = host.mount(state);
                     var existing = switchModels.get(mount);
-                    if (existing != null) return existing.withBody(original);
+                    if (existing != null) return corner ? existing : existing.withBody(original);
+                    if (corner) {
+                        original = new ControlConsoleCornerModel(original, state.getValue(ControlConsoleBlock.FACING),
+                                ControlConsoleBlock.cornerFacing(state), ControlConsoleBlock.innerCorner(state));
+                    }
                     var model = new SwitchContainerModel(original, mount, models);
                     switchModels.put(mount, model);
                     return model;

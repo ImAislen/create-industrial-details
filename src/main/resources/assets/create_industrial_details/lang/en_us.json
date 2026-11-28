@@ -13,6 +13,7 @@
   "gui.create_industrial_details.switch_configuration.unassigned": "Unassigned",
   "item.create_industrial_details.toggle_switch": "Toggle Switch",
   "item.create_industrial_details.push_button": "Push Button",
+  "item.create_industrial_details.switch.tooltip.summary": "Shift + Right Click with an empty hand to open redstone frequency settings",
   "gui.create_industrial_details.switch_configuration.frequencies": "Redstone Link Frequency",
   "gui.create_industrial_details.switch_configuration.ghost_slot": "Click with an item to set a frequency",
   "create_industrial_details.control_box.channel.red": "Red",

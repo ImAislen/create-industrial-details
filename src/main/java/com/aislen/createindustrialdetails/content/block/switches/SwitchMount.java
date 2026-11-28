@@ -24,8 +24,10 @@ public final class SwitchMount {
     private final Vec3 down;
     private final Vec3 normal;
     private final Vec3 center;
-    private final double spacing;
+    private final double acrossSpacing;
+    private final double downSpacing;
     private final boolean fixedOrientation;
+    private final SwitchMount secondPlane;
     private final SlotGeometry[][][][] shapes = new SlotGeometry[SLOT_COUNT][SwitchType.values().length][][];
 
     record SlotGeometry(VoxelShape outline, List<AABB> hitBoxes) {}
@@ -41,13 +43,25 @@ public final class SwitchMount {
     }
 
     SwitchMount(Direction face, Vec3 across, Vec3 down, Vec3 normal, Vec3 center, double spacing, boolean buildShapes) {
+        this(face, across, down, normal, center, spacing, spacing, buildShapes);
+    }
+
+    SwitchMount(Direction face, Vec3 across, Vec3 down, Vec3 normal, Vec3 center,
+                double acrossSpacing, double downSpacing, boolean buildShapes) {
+        this(face, across, down, normal, center, acrossSpacing, downSpacing, buildShapes, null);
+    }
+
+    private SwitchMount(Direction face, Vec3 across, Vec3 down, Vec3 normal, Vec3 center,
+                        double acrossSpacing, double downSpacing, boolean buildShapes, SwitchMount secondPlane) {
         this.face = face;
         this.across = across;
         this.down = down;
         this.normal = normal;
         this.center = center;
-        this.spacing = spacing;
+        this.acrossSpacing = acrossSpacing;
+        this.downSpacing = downSpacing;
         fixedOrientation = !buildShapes;
+        this.secondPlane = secondPlane;
         if (!buildShapes) return;
         for (int slot = 0; slot < SLOT_COUNT; slot++) {
             for (var type : SwitchType.values()) {
@@ -64,6 +78,11 @@ public final class SwitchMount {
                 shapes[slot][type.ordinal()] = poses;
             }
         }
+    }
+
+    static SwitchMount corner(SwitchMount first, SwitchMount second) {
+        return new SwitchMount(first.face, first.across, first.down, first.normal, first.center,
+                first.acrossSpacing, first.downSpacing, false, second);
     }
 
     public static SwitchMount of(Direction face) {
@@ -92,6 +111,7 @@ public final class SwitchMount {
     }
 
     public Vec3 transform(int slot, int turn, double x, double y, double z) {
+        if (secondPlane != null && (slot & 1) != 0) return secondPlane.transform(slot, turn, x, y, z);
         double u = x - .5;
         double v = z - .5;
         Vec3 rotated = switch (turn) {
@@ -100,8 +120,8 @@ public final class SwitchMount {
             case 3 -> new Vec3(-v, y, u);
             default -> new Vec3(u, y, v);
         };
-        return center.add(transformVector(rotated.x + ((slot & 1) == 0 ? -spacing : spacing),
-                y, rotated.z + ((slot & 2) == 0 ? -spacing : spacing)));
+        return center.add(transformVector(rotated.x + ((slot & 1) == 0 ? -acrossSpacing : acrossSpacing),
+                y, rotated.z + ((slot & 2) == 0 ? -downSpacing : downSpacing)));
     }
 
     public Vec3 transformVector(double x, double y, double z) {

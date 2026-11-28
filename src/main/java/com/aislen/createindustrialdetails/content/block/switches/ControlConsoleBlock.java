@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.StairsShape;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -33,16 +35,17 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty JOIN_LEFT = BooleanProperty.create("join_left");
     public static final BooleanProperty JOIN_RIGHT = BooleanProperty.create("join_right");
+    public static final EnumProperty<StairsShape> SHAPE = BlockStateProperties.STAIRS_SHAPE;
 
     public ControlConsoleBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH)
-                .setValue(JOIN_LEFT, false).setValue(JOIN_RIGHT, false));
+                .setValue(JOIN_LEFT, false).setValue(JOIN_RIGHT, false).setValue(SHAPE, StairsShape.STRAIGHT));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, JOIN_LEFT, JOIN_RIGHT);
+        builder.add(FACING, JOIN_LEFT, JOIN_RIGHT, SHAPE);
     }
 
     @Override
@@ -59,7 +62,15 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         if (mirror == Mirror.NONE) return state;
+        StairsShape shape = switch (state.getValue(SHAPE)) {
+            case INNER_LEFT -> StairsShape.INNER_RIGHT;
+            case INNER_RIGHT -> StairsShape.INNER_LEFT;
+            case OUTER_LEFT -> StairsShape.OUTER_RIGHT;
+            case OUTER_RIGHT -> StairsShape.OUTER_LEFT;
+            case STRAIGHT -> StairsShape.STRAIGHT;
+        };
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)))
+                .setValue(SHAPE, shape)
                 .setValue(JOIN_LEFT, state.getValue(JOIN_RIGHT))
                 .setValue(JOIN_RIGHT, state.getValue(JOIN_LEFT));
     }
@@ -67,14 +78,14 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
     @Override
     protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level,
                                      BlockPos pos, BlockPos neighborPos) {
-        Direction facing = state.getValue(FACING);
-        if (side == facing.getCounterClockWise()) return state.setValue(JOIN_LEFT, links(state, neighbor, side));
-        if (side == facing.getClockWise()) return state.setValue(JOIN_RIGHT, links(state, neighbor, side));
-        return state;
+        return side.getAxis().isHorizontal() ? withJoins(state, level, pos) : state;
     }
 
-    private static BlockState withJoins(BlockState state, Level level, BlockPos pos) {
+    private static BlockState withJoins(BlockState state, LevelReader level, BlockPos pos) {
         Direction facing = state.getValue(FACING);
+        StairsShape shape = cornerShape(state, level, pos);
+        state = state.setValue(SHAPE, shape);
+        if (shape != StairsShape.STRAIGHT) return state.setValue(JOIN_LEFT, false).setValue(JOIN_RIGHT, false);
         Direction left = facing.getCounterClockWise();
         Direction right = facing.getClockWise();
         BlockPos leftPos = pos.relative(left);
@@ -82,6 +93,27 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
         if (level.hasChunkAt(leftPos)) state = state.setValue(JOIN_LEFT, links(state, level.getBlockState(leftPos), left));
         if (level.hasChunkAt(rightPos)) state = state.setValue(JOIN_RIGHT, links(state, level.getBlockState(rightPos), right));
         return state;
+    }
+
+    private static StairsShape cornerShape(BlockState state, LevelReader level, BlockPos pos) {
+        Direction facing = state.getValue(FACING);
+        for (Direction end : new Direction[]{facing, facing.getOpposite()}) {
+            BlockPos endPos = pos.relative(end);
+            if (!level.hasChunkAt(endPos)) continue;
+            BlockState across = level.getBlockState(endPos);
+            if (!across.is(state.getBlock())) continue;
+            Direction other = across.getValue(FACING);
+            if (other.getAxis() == facing.getAxis()) continue;
+            boolean inner = end == facing;
+            BlockPos arm = pos.relative(inner ? other : other.getOpposite());
+            if (!level.hasChunkAt(arm)) continue;
+            BlockState along = level.getBlockState(arm);
+            if (!along.is(state.getBlock()) || along.getValue(FACING) != facing) continue;
+            boolean left = other == facing.getCounterClockWise();
+            if (inner) return left ? StairsShape.INNER_LEFT : StairsShape.INNER_RIGHT;
+            return left ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT;
+        }
+        return StairsShape.STRAIGHT;
     }
 
     static void refreshJoins(ServerLevel level, BlockPos pos, BlockState state) {
@@ -101,17 +133,20 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
 
     @Override
     public SwitchMount mount(BlockState state) {
-        return geometry(state).mount;
+        var corner = corner(state);
+        return corner == null ? geometry(state).mount : corner.mount;
     }
 
     @Override
     int placementSlot(BlockState state, Vec3 point, Vec3 eye) {
-        return geometry(state).placementSlot(point, eye);
+        var corner = corner(state);
+        return corner == null ? geometry(state).placementSlot(point, eye) : corner.placementSlot(point, eye);
     }
 
     @Override
     VoxelShape bodyShape(BlockState state) {
-        return geometry(state).body(state.getValue(JOIN_LEFT), state.getValue(JOIN_RIGHT));
+        var corner = corner(state);
+        return corner == null ? geometry(state).body(state.getValue(JOIN_LEFT), state.getValue(JOIN_RIGHT)) : corner.body;
     }
 
     @Override
@@ -123,12 +158,26 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
         return ControlConsoleGeometry.of(state.getValue(FACING));
     }
 
+    private ControlConsoleCorner corner(BlockState state) {
+        return ControlConsoleCorner.of(state.getValue(FACING), state.getValue(SHAPE));
+    }
+
+    public static Direction cornerFacing(BlockState state) {
+        return ControlConsoleCorner.otherFacing(state.getValue(FACING), state.getValue(SHAPE));
+    }
+
+    public static boolean innerCorner(BlockState state) {
+        return ControlConsoleCorner.isInner(state.getValue(SHAPE));
+    }
+
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        InteractionResult result = super.onWrenched(state, context);
-        if (result.consumesAction() || context.getPlayer() == null || !context.getPlayer().mayBuild()) return result;
+        var player = context.getPlayer();
+        if (player == null || !player.mayBuild()) return InteractionResult.PASS;
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (level.getBlockEntity(pos) instanceof SwitchContainerBlockEntity container
+                && container.instance(container.target(hit(context), player)) != null) return InteractionResult.PASS;
         BlockState rotated = withJoins(rotate(state, Rotation.CLOCKWISE_90)
                 .setValue(JOIN_LEFT, false).setValue(JOIN_RIGHT, false), level, pos);
         if (!level.isUnobstructed(rotated, pos, CollisionContext.empty())) return InteractionResult.PASS;
@@ -147,7 +196,8 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
         super.onPlace(state, level, pos, previous, moving);
         if (level instanceof ServerLevel server
-                && (!previous.is(this) || previous.getValue(FACING) != state.getValue(FACING))) {
+                && (!previous.is(this) || previous.getValue(FACING) != state.getValue(FACING)
+                || previous.getValue(SHAPE) != state.getValue(SHAPE))) {
             CableNetworks.get(server).topologyChanged(pos, previous);
         }
     }
@@ -161,8 +211,19 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
     }
 
     public static boolean links(BlockState state, BlockState adjacent, Direction side) {
-        return adjacent.is(state.getBlock()) && side.getAxis().isHorizontal()
-                && side.getAxis() != state.getValue(FACING).getAxis()
-                && state.getValue(FACING) == adjacent.getValue(FACING);
+        if (!adjacent.is(state.getBlock()) || !side.getAxis().isHorizontal()) return false;
+        Direction panel = portFacing(state, side);
+        return panel != null && panel == portFacing(adjacent, side.getOpposite());
+    }
+
+    private static @org.jetbrains.annotations.Nullable Direction portFacing(BlockState state, Direction side) {
+        Direction facing = state.getValue(FACING);
+        if (state.getValue(SHAPE) == StairsShape.STRAIGHT) {
+            return side.getAxis() == facing.getAxis() ? null : facing;
+        }
+        Direction other = cornerFacing(state);
+        Direction toward = innerCorner(state) ? side : side.getOpposite();
+        if (toward == other) return facing;
+        return toward == facing ? other : null;
     }
 }

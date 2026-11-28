@@ -1,5 +1,6 @@
 package com.aislen.createindustrialdetails.registry;
 
+import com.aislen.createindustrialdetails.content.block.switches.SwitchType;
 import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.TooltipModifier;
 
@@ -22,5 +23,11 @@ public final class ModTooltips {
                         FontHelper.Palette.STANDARD_CREATE
                 )
         );
+
+        for (SwitchType type : SwitchType.values()) {
+            Item item = type.item();
+            ItemDescription.useKey(item, "item.create_industrial_details.switch");
+            TooltipModifier.REGISTRY.register(item, new ItemDescription.Modifier(item, FontHelper.Palette.STANDARD_CREATE));
+        }
     }
 }

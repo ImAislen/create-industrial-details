@@ -100,8 +100,12 @@ public class SwitchGameTests {
 
             var wrench = AllItems.WRENCH.asStack();
             var second = targeting(test, player, host, 1);
-            test.assertTrue(player.click(wrench, second).consumesAction() && player.opened != null,
-                    "Create wrench opens the targeted configuration");
+            player.opened = null;
+            player.click(wrench, second);
+            test.assertTrue(player.opened == null, "A normal wrench click does not open configuration");
+            test.assertTrue(player.sneakClickEmpty(second).consumesAction() && player.opened != null
+                            && host.instance(1).signal == 0,
+                    "Sneak-clicking empty-handed opens configuration without operating the switch");
             player.opened.setCarried(new ItemStack(Items.COPPER_INGOT, 5));
             player.opened.clicked(SwitchMenu.FIRST_FREQUENCY_SLOT, 0, ClickType.PICKUP, player);
             test.assertTrue(host.instance(1).configuration.first().is(Items.COPPER_INGOT)
@@ -136,7 +140,7 @@ public class SwitchGameTests {
         var host = host(test, pos);
         var wrench = AllItems.WRENCH.asStack();
         var hit = targeting(test, player, host, 1);
-        player.click(wrench, hit);
+        player.sneakClickEmpty(hit);
         var menu = player.opened;
         test.assertTrue(menu != null && menu.stillValid(player), "The menu starts bound to the targeted switch");
         player.setShiftKeyDown(true);
@@ -383,6 +387,74 @@ public class SwitchGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void consoleCornersKeepFourSlotsAndLinkBothArms(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new SwitchPlayer(test);
+        var middle = test.absolutePos(new BlockPos(2, 3, 2));
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            for (boolean inner : new boolean[]{true, false}) {
+                boolean left = facing == Direction.NORTH || facing == Direction.EAST;
+                Direction other = left ? facing.getCounterClockWise() : facing.getClockWise();
+                Direction across = inner ? other : other.getOpposite();
+                Direction end = inner ? facing : facing.getOpposite();
+                var arm = middle.relative(across);
+                var turned = middle.relative(end);
+                placeConsole(test, player, middle, facing);
+                placeConsole(test, player, arm, facing);
+                placeConsole(test, player, turned, other);
+                var host = host(test, middle);
+                var state = host.getBlockState();
+                var shape = state.getValue(ControlConsoleBlock.SHAPE);
+                test.assertTrue(ControlConsoleBlock.innerCorner(state) == inner
+                                && shape != net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT
+                                && ControlConsoleBlock.cornerFacing(state) == other,
+                        "A perpendicular run forms the expected corner");
+                test.assertTrue(ControlConsoleBlock.links(state, level.getBlockState(arm), across)
+                                && ControlConsoleBlock.links(state, level.getBlockState(turned), end),
+                        "Both straight panels join the corner");
+                for (Direction side : List.of(across, end)) {
+                    var branch = level.getBlockState(middle.relative(side));
+                    var branchFacing = branch.getValue(ControlConsoleBlock.FACING);
+                    test.assertTrue(branch.getValue(side.getOpposite() == branchFacing.getCounterClockWise()
+                                    ? ControlConsoleBlock.JOIN_LEFT : ControlConsoleBlock.JOIN_RIGHT),
+                            "The adjacent panel removes its end wall");
+                }
+                for (int slot = 0; slot < SwitchMount.SLOT_COUNT; slot++) {
+                    var center = host.mount().transform(slot, .5, 0, .5);
+                    var hit = consoleRay(test, player, middle, center);
+                    test.assertTrue(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(middle)
+                                    && player.click(new ItemStack(ModItems.TOGGLE_SWITCH.get()), hit).consumesAction()
+                                    && host.instance(slot) != null,
+                            "A ray on the corner mounts a full-size toggle in slot " + slot);
+                    targeting(test, player, host, slot);
+                    var corner = ControlConsoleCorner.of(facing, shape);
+                    for (double x : new double[]{.3751, .6249}) {
+                        for (double z : new double[]{.3751, .6249}) {
+                            var foot = host.mount().transform(slot, x, 0, z);
+                            int hitSlot = corner.placementSlot(foot.subtract(0, .25, 0), foot.add(0, .25, 0));
+                            test.assertTrue(hitSlot == slot,
+                                    "Switch " + slot + " on " + state + " has foot " + foot + " in slot " + hitSlot);
+                        }
+                    }
+                }
+                player.click(ItemStack.EMPTY, targeting(test, player, host, 0));
+                host.setChannel(0, ControlChannel.RED);
+                test.assertTrue(CableNetworks.get(level).read(turned).signal(ControlChannel.RED) == 15
+                                && CableNetworks.get(level).read(arm).signal(ControlChannel.RED) == 15,
+                        "Cable signals turn the corner");
+                level.removeBlock(turned, false);
+                test.assertTrue(host.getBlockState().getValue(ControlConsoleBlock.SHAPE)
+                                == net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT
+                                && host.drops().size() == 4 && host.instance(0).signal == 15,
+                        "A disconnected corner straightens without losing its switches");
+                level.removeBlock(arm, false);
+                level.removeBlock(middle, false);
+            }
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void consolesJoinAndRestoreEndWallsInEveryDirection(GameTestHelper test) {
         var level = test.getLevel();
         var player = new SwitchPlayer(test);
@@ -441,7 +513,7 @@ public class SwitchGameTests {
             linkReceiver.getBehaviour(LinkBehaviour.TYPE).setFrequency(true, frequency);
             var wrench = AllItems.WRENCH.asStack();
             player.click(ItemStack.EMPTY, targeting(test, player, host, 0));
-            player.click(wrench, targeting(test, player, host, 0));
+            player.sneakClickEmpty(targeting(test, player, host, 0));
             var menu = player.opened;
             test.assertTrue(menu.channelSelection() == 0 && !menu.clickMenuButton(player, 5),
                     "Console menu starts unassigned and rejects invalid channel selection");
@@ -456,7 +528,7 @@ public class SwitchGameTests {
                             && cables.read(other).signal(ControlChannel.RED) == 0,
                     "Same-facing lateral consoles share isolated channels, unlike a mismatched neighbor");
 
-            player.click(wrench, targeting(test, player, host, 1));
+            player.sneakClickEmpty(targeting(test, player, host, 1));
             test.assertTrue(player.opened.clickMenuButton(player, 3), "Configure only the second switch for green");
             player.click(ItemStack.EMPTY, targeting(test, player, host, 1));
             test.assertTrue(cables.read(peer).signal(ControlChannel.GREEN) == 15 && linkReceiver.getReceivedSignal() == 15,
@@ -689,6 +761,13 @@ public class SwitchGameTests {
         public OptionalInt openMenu(MenuProvider provider) {
             opened = (SwitchMenu) provider.createMenu(1, getInventory(), this);
             return OptionalInt.of(1);
+        }
+
+        InteractionResult sneakClickEmpty(BlockHitResult hit) {
+            setShiftKeyDown(true);
+            var result = click(ItemStack.EMPTY, hit);
+            setShiftKeyDown(false);
+            return result;
         }
 
         InteractionResult click(ItemStack stack, BlockHitResult hit) {
