@@ -1,6 +1,7 @@
 package com.aislen.createindustrialdetails.content.block.switches;
 
 import com.aislen.createindustrialdetails.registry.ModItems;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
@@ -99,6 +100,15 @@ public enum SwitchType {
     abstract boolean operate(SwitchInstance instance, long gameTime);
 
     void scheduledTick(SwitchInstance instance, long gameTime) {}
+
+    boolean acceptsSettingsFrom(SwitchType source) {
+        return this == source;
+    }
+
+    // Switch types with persistent settings can decode and validate their own fields here.
+    CompoundTag decodeSettings(CompoundTag input) {
+        return new CompoundTag();
+    }
 
     abstract VoxelShape shape(SwitchMount mount, int slot, int variant, int turn);
 

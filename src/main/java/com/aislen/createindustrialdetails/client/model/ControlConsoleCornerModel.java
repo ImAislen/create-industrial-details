@@ -19,16 +19,18 @@ import java.util.List;
 final class ControlConsoleCornerModel extends BakedModelWrapper<BakedModel> {
     private final List<BakedQuad> quads;
 
-    ControlConsoleCornerModel(BakedModel original, Direction front, Direction other, boolean inner) {
+    ControlConsoleCornerModel(BakedModel original, Direction front, Direction other, boolean inner,
+                              boolean primaryJoined, boolean secondaryJoined) {
         super(original);
         var faces = new ArrayList<BakedQuad>();
         var sprite = original.getParticleIcon();
-        addArm(faces, sprite, front, other, inner);
-        addArm(faces, sprite, other, front, inner);
+        addArm(faces, sprite, front, other, inner, primaryJoined);
+        addArm(faces, sprite, other, front, inner, secondaryJoined);
         quads = List.copyOf(faces);
     }
 
-    private static void addArm(List<BakedQuad> faces, TextureAtlasSprite sprite, Direction front, Direction other, boolean inner) {
+    private static void addArm(List<BakedQuad> faces, TextureAtlasSprite sprite, Direction front, Direction other,
+                               boolean inner, boolean joined) {
         var arm = new Arm(faces, sprite, front, other == front.getCounterClockWise(), inner);
         double lip = ControlConsoleGeometry.panelFront();
         double lower = ControlConsoleGeometry.panelHeight(lip);
@@ -46,6 +48,13 @@ final class ControlConsoleCornerModel extends BakedModelWrapper<BakedModel> {
         arm.face(16, 0, 16, 2, 10.25f, 2, 13.75f, 1.5f, BACK);
         arm.face(16, 2, 16, 7, 6.25f, 11, 8.75f, 9.75f, BACK);
         arm.face(16, 7, 16, 16, 9.25f, 10.75f, 11.75f, 8.5f, BACK);
+        if (!joined) {
+            arm.cap(2, 16, 0, 0, 2, 2);
+            arm.cap(5, 16, 2, 2, 7, 7);
+            arm.cap(4, 16, 7, 7, lower, lower);
+            arm.cap(lip, 14, lower, lower, lower, upper);
+            arm.cap(14, 16, lower, lower, 16, 16);
+        }
     }
 
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -60,7 +69,27 @@ final class ControlConsoleCornerModel extends BakedModelWrapper<BakedModel> {
             double x2 = inner ? 0 : d1;
             double x3 = inner ? d1 : 16;
             Vec3[] points = {point(x0, y0, d0), point(x1, y0, d0), point(x3, y1, d1), point(x2, y1, d1)};
-            double[] widths = {x0, x1, x3, x2};
+            double[] u = {u0 + (u1 - u0) * x0 / 16, u0 + (u1 - u0) * x1 / 16,
+                    u0 + (u1 - u0) * x3 / 16, u0 + (u1 - u0) * x2 / 16};
+            quad(points, u, new double[]{v0, v0, v1, v1}, outward);
+        }
+
+        void cap(double d0, double d1, double bottom0, double bottom1, double top0, double top1) {
+            double edge = inner ? 0 : 16;
+            Vec3[] points = {point(edge, bottom0, d0), point(edge, bottom1, d1),
+                    point(edge, top1, d1), point(edge, top0, d0)};
+            double u0 = 4 + 3 * Math.max(0, d0 - 4) / 12;
+            double u1 = 4 + 3 * Math.max(0, d1 - 4) / 12;
+            quad(points, new double[]{u0, u1, u1, u0},
+                    new double[]{capV(bottom0), capV(bottom1), capV(top1), capV(top0)},
+                    new Vec3(inner == left ? -1 : 1, 0, 0));
+        }
+
+        private static double capV(double y) {
+            return (16 - Math.max(2, y)) * 3.5 / 14;
+        }
+
+        private void quad(Vec3[] points, double[] u, double[] v, Vec3 outward) {
             Vec3 normal = points[1].subtract(points[0]).cross(points[2].subtract(points[0]));
             if (normal.lengthSqr() < 1e-10) {
                 normal = points[2].subtract(points[0]).cross(points[3].subtract(points[0]));
@@ -75,8 +104,8 @@ final class ControlConsoleCornerModel extends BakedModelWrapper<BakedModel> {
                 int i = reverse ? 3 - vertex : vertex;
                 int offset = vertex * IQuadTransformer.STRIDE;
                 BakedQuadHelper.setXYZ(vertices, vertex, points[i]);
-                BakedQuadHelper.setU(vertices, vertex, sprite.getU((float) (u0 + (u1 - u0) * widths[i] / 16) / 16));
-                BakedQuadHelper.setV(vertices, vertex, sprite.getV((i < 2 ? v0 : v1) / 16));
+                BakedQuadHelper.setU(vertices, vertex, sprite.getU((float) u[i] / 16));
+                BakedQuadHelper.setV(vertices, vertex, sprite.getV((float) v[i] / 16));
                 vertices[offset + IQuadTransformer.NORMAL] = packedNormal;
                 vertices[offset + IQuadTransformer.COLOR] = 0xffffffff;
             }

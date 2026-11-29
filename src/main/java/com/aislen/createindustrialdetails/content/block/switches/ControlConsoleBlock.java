@@ -4,6 +4,7 @@ import com.aislen.createindustrialdetails.content.block.cable.CableNetworks;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -71,8 +72,8 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
         };
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)))
                 .setValue(SHAPE, shape)
-                .setValue(JOIN_LEFT, state.getValue(JOIN_RIGHT))
-                .setValue(JOIN_RIGHT, state.getValue(JOIN_LEFT));
+                .setValue(JOIN_LEFT, shape == StairsShape.STRAIGHT ? state.getValue(JOIN_RIGHT) : state.getValue(JOIN_LEFT))
+                .setValue(JOIN_RIGHT, shape == StairsShape.STRAIGHT ? state.getValue(JOIN_LEFT) : state.getValue(JOIN_RIGHT));
     }
 
     @Override
@@ -85,14 +86,22 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
         Direction facing = state.getValue(FACING);
         StairsShape shape = cornerShape(state, level, pos);
         state = state.setValue(SHAPE, shape);
-        if (shape != StairsShape.STRAIGHT) return state.setValue(JOIN_LEFT, false).setValue(JOIN_RIGHT, false);
+        if (shape != StairsShape.STRAIGHT) {
+            // For a corner the flags track the primary and perpendicular arms, respectively.
+            Direction other = cornerFacing(state);
+            boolean inner = innerCorner(state);
+            return withJoin(withJoin(state, level, pos, JOIN_LEFT, inner ? other : other.getOpposite()),
+                    level, pos, JOIN_RIGHT, inner ? facing : facing.getOpposite());
+        }
         Direction left = facing.getCounterClockWise();
         Direction right = facing.getClockWise();
-        BlockPos leftPos = pos.relative(left);
-        BlockPos rightPos = pos.relative(right);
-        if (level.hasChunkAt(leftPos)) state = state.setValue(JOIN_LEFT, links(state, level.getBlockState(leftPos), left));
-        if (level.hasChunkAt(rightPos)) state = state.setValue(JOIN_RIGHT, links(state, level.getBlockState(rightPos), right));
-        return state;
+        return withJoin(withJoin(state, level, pos, JOIN_LEFT, left), level, pos, JOIN_RIGHT, right);
+    }
+
+    private static BlockState withJoin(BlockState state, LevelReader level, BlockPos pos,
+                                      BooleanProperty property, Direction side) {
+        BlockPos adjacent = pos.relative(side);
+        return level.hasChunkAt(adjacent) ? state.setValue(property, links(state, level.getBlockState(adjacent), side)) : state;
     }
 
     private static StairsShape cornerShape(BlockState state, LevelReader level, BlockPos pos) {
@@ -178,11 +187,46 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
         BlockPos pos = context.getClickedPos();
         if (level.getBlockEntity(pos) instanceof SwitchContainerBlockEntity container
                 && container.instance(container.target(hit(context), player)) != null) return InteractionResult.PASS;
+        Direction edge = isolationEdge(state, level, pos, context.getClickLocation().subtract(Vec3.atLowerCornerOf(pos)));
+        if (edge != null) {
+            if (level instanceof ServerLevel server && level.mayInteract(player, pos)
+                    && level.mayInteract(player, pos.relative(edge))) {
+                boolean isolated = CableNetworks.get(server).toggleConsoleIsolation(pos, edge);
+                player.displayClientMessage(Component.translatable(isolated
+                        ? "create_industrial_details.control_console.connection.isolated"
+                        : "create_industrial_details.control_console.connection.connected"), true);
+                IWrenchable.playRotateSound(level, pos);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         BlockState rotated = withJoins(rotate(state, Rotation.CLOCKWISE_90)
                 .setValue(JOIN_LEFT, false).setValue(JOIN_RIGHT, false), level, pos);
         if (!level.isUnobstructed(rotated, pos, CollisionContext.empty())) return InteractionResult.PASS;
         if (!level.isClientSide && level.setBlockAndUpdate(pos, rotated)) IWrenchable.playRotateSound(level, pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static @org.jetbrains.annotations.Nullable Direction isolationEdge(BlockState state, Level level,
+                                                                                BlockPos pos, Vec3 hit) {
+        if (hit.y < 0 || hit.y > 7.0 / 16 + 1e-5) return null;
+        Direction edge = null;
+        double best = 2.0 / 16;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            double distance = switch (side) {
+                case NORTH -> hit.z;
+                case SOUTH -> 1 - hit.z;
+                case WEST -> hit.x;
+                case EAST -> 1 - hit.x;
+                default -> throw new IllegalStateException("Expected a horizontal console edge");
+            };
+            if (distance > best || distance < -1e-5) continue;
+            BlockPos neighbor = pos.relative(side);
+            if (level.hasChunkAt(neighbor) && links(state, level.getBlockState(neighbor), side)) {
+                edge = side;
+                best = distance;
+            }
+        }
+        return edge;
     }
 
     @Override
@@ -198,7 +242,11 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
         if (level instanceof ServerLevel server
                 && (!previous.is(this) || previous.getValue(FACING) != state.getValue(FACING)
                 || previous.getValue(SHAPE) != state.getValue(SHAPE))) {
-            CableNetworks.get(server).topologyChanged(pos, previous);
+            var cables = CableNetworks.get(server);
+            if (previous.is(this) && previous.getValue(FACING) != state.getValue(FACING)) {
+                cables.clearConsoleIsolation(pos);
+            }
+            cables.topologyChanged(pos, previous);
         }
     }
 
@@ -206,7 +254,9 @@ public final class ControlConsoleBlock extends SwitchContainerBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         super.onRemove(state, level, pos, replacement, moving);
         if (!replacement.is(this) && level instanceof ServerLevel server) {
-            CableNetworks.get(server).topologyChanged(pos, state);
+            var cables = CableNetworks.get(server);
+            cables.clearConsoleIsolation(pos);
+            cables.topologyChanged(pos, state);
         }
     }
 

@@ -49,6 +49,7 @@ public final class CableNetworkManager {
     static final int WORK_BUDGET = 2048;
     private static final Direction[] DIRECTIONS = Direction.values();
     private final ServerLevel level;
+    private final ConsoleIsolation consoleIsolation;
     private final Long2ObjectMap<Network> membership = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectMap<LongSet> chunks = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectMap<Set<Network>> sources = new Long2ObjectOpenHashMap<>();
@@ -64,6 +65,7 @@ public final class CableNetworkManager {
 
     CableNetworkManager(ServerLevel level) {
         this.level = level;
+        consoleIsolation = ConsoleIsolation.get(level);
     }
 
     public record NetworkState(long id, int signals) {
@@ -83,13 +85,13 @@ public final class CableNetworkManager {
             long key = key(tray, color); var known = membership.get(key);
             if ((known == null || !known.valid) && conductive(key)) seeds.add(key);
         }
-        processPending(); return composite(tray);
+        processPending(); return composite(tray, true);
     }
     public NetworkState read(BlockPos pos, IndividualCableColor color) { return read(key(pos, color)); }
     public NetworkState read(CableSpans.Span span) {
         return read(key(new Node(span.from(), span.color(), span)));
     }
-    private NetworkState composite(BlockPos pos) {
+    private NetworkState composite(BlockPos pos, boolean cache) {
         int signals = 0; long identity = 1; boolean any = false;
         for (var color : IndividualCableColor.values()) {
             long key = key(pos, color); if (!conductive(key)) continue;
@@ -98,6 +100,7 @@ public final class CableNetworkManager {
         }
         if (!any) return NetworkState.DISCONNECTED;
         var next = new NetworkState(Math.max(1, identity & Long.MAX_VALUE), signals);
+        if (!cache) return next;
         var previous = compositeSnapshots.get(pos); if (next.equals(previous)) return previous;
         compositeSnapshots.put(pos.immutable(), next); return next;
     }
@@ -110,20 +113,32 @@ public final class CableNetworkManager {
     }
 
     public Observation observe(BlockPos tray, Consumer<NetworkState> listener) {
-        read(tray);
+        return observe(tray, listener, true);
+    }
+
+    public Observation observeConsole(BlockPos pos, Consumer<NetworkState> listener) {
+        return observe(pos, listener, false);
+    }
+
+    private Observation observe(BlockPos tray, Consumer<NetworkState> listener, boolean resolve) {
+        if (resolve) read(tray);
         var group = new Observation(0, listener);
         for (var color : IndividualCableColor.values())
             group.children.add(observe(key(new Node(tray.immutable(), color, null)), ignored -> {
-                var value = composite(tray); if (!value.equals(group.last)) { group.last = value; listener.accept(value); }
-            }));
+                var value = composite(tray, resolve); if (!value.equals(group.last)) { group.last = value; listener.accept(value); }
+            }, resolve));
         return group;
     }
     public Observation observe(BlockPos pos, IndividualCableColor color, Consumer<NetworkState> listener) {
-        return observe(key(new Node(pos.immutable(), color, null)), listener);
+        return observe(key(new Node(pos.immutable(), color, null)), listener, true);
     }
-    private Observation observe(long key, Consumer<NetworkState> listener) {
+    private Observation observe(long key, Consumer<NetworkState> listener, boolean resolve) {
         java.util.Objects.requireNonNull(listener);
-        read(key);
+        if (resolve) read(key);
+        else {
+            var known = membership.get(key);
+            if ((known == null || !known.valid) && conductive(key)) seeds.add(key);
+        }
         Observation observation = new Observation(key, listener);
         observers.computeIfAbsent(observation.position, ignored -> new HashSet<>()).add(observation);
         observation.attach(membership.get(observation.position));
@@ -223,6 +238,58 @@ public final class CableNetworkManager {
         if (!processing) flushNotifications();
     }
 
+    public boolean toggleConsoleIsolation(BlockPos pos, Direction side) {
+        BlockPos peer = pos.relative(side);
+        LevelChunk first = loadedPosition(pos);
+        LevelChunk second = loadedPosition(peer);
+        if (first == null || second == null || !(first.getBlockState(pos).getBlock() instanceof ControlConsoleBlock)
+                || !ControlConsoleBlock.links(first.getBlockState(pos), second.getBlockState(peer), side)) return false;
+        boolean isolated = consoleIsolation.toggle(pos, side);
+        consoleEdgeChanged(pos, peer);
+        notifyConsole(pos);
+        notifyConsole(peer);
+        return isolated;
+    }
+
+    public int isolatedConsoleDirections(BlockPos pos) {
+        int directions = 0;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (consoleIsolation.isIsolated(pos, side)) directions |= ConsoleIsolation.bit(side);
+        }
+        return directions;
+    }
+
+    public void clearConsoleIsolation(BlockPos pos) {
+        int cleared = consoleIsolation.clear(pos);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if ((cleared & ConsoleIsolation.bit(side)) != 0) notifyConsole(pos.relative(side));
+        }
+    }
+
+    private void notifyConsole(BlockPos pos) {
+        var chunk = loadedPosition(pos);
+        if (chunk == null) return;
+        var state = chunk.getBlockState(pos);
+        if (state.getBlock() instanceof ControlConsoleBlock) {
+            level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private void consoleEdgeChanged(BlockPos pos, BlockPos peer) {
+        for (var color : IndividualCableColor.values()) {
+            long first = key(pos, color);
+            long second = key(peer, color);
+            Network a = membership.get(first);
+            Network b = membership.get(second);
+            if (discovery != null && (discovery.network == a || discovery.network == b)) cancelDiscovery();
+            invalidate(a);
+            invalidate(b);
+            seeds.addAndMoveToFirst(first);
+            seeds.addAndMoveToFirst(second);
+        }
+        processPending(WORK_BUDGET, false);
+    }
+
     void queueChunkLoad(LevelChunk chunk) {
         long key = chunk.getPos().toLong();
         unloaded.remove(key);
@@ -269,16 +336,20 @@ public final class CableNetworkManager {
     }
 
     void processPending(int budget) {
+        processPending(budget, true);
+    }
+
+    private void processPending(int budget, boolean scanChunks) {
         if (processing || scan == null && pendingLoads.isEmpty() && discovery == null && seeds.isEmpty() && notifications.isEmpty()) return;
         processing = true;
         try {
             for (int work = 0; work < budget; work++) {
-                if (scan == null && !pendingLoads.isEmpty()) {
+                if (scanChunks && scan == null && !pendingLoads.isEmpty()) {
                     LevelChunk next = pendingLoads.get(pendingLoads.firstLongKey());
                     if (level.getChunkSource().getChunkNow(next.getPos().x, next.getPos().z) == null) break;
                     scan = new ChunkScan(pendingLoads.removeFirst());
                 }
-                if (scan != null) {
+                if (scanChunks && scan != null) {
                     if (scan.step()) scan = null;
                     continue;
                 }
@@ -443,6 +514,7 @@ public final class CableNetworkManager {
             if (tray.getBlock() instanceof ControlConsoleBlock) {
                 network.sources.add(new SourcePort(pos.asLong(), null));
                 for (Direction side : Direction.Plane.HORIZONTAL) {
+                    if (consoleIsolation.isIsolated(pos, side)) continue;
                     BlockPos neighbor = pos.relative(side);
                     long next = CableNetworkManager.this.key(neighbor, node.color);
                     if (ControlConsoleBlock.links(tray, state(next), side)) add(next);

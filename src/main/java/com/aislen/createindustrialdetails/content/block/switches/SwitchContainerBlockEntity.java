@@ -1,17 +1,24 @@
 package com.aislen.createindustrialdetails.content.block.switches;
 
 import com.aislen.createindustrialdetails.content.block.cable.CableNetworks;
+import com.aislen.createindustrialdetails.content.block.cable.CableNetworkManager;
+import com.aislen.createindustrialdetails.content.block.cable.ConsoleIsolation;
 import com.aislen.createindustrialdetails.content.block.cable.ControlChannel;
 import com.aislen.createindustrialdetails.registry.ModBlockEntities;
 import com.simibubi.create.Create;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.content.redstone.link.IRedstoneLinkable;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -33,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SwitchContainerBlockEntity extends BlockEntity {
+public class SwitchContainerBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     public record Visual(int slot, SwitchType type, int variant, int turn, DyeColor color) {}
 
     public static final ModelProperty<List<Visual>> VISUALS = new ModelProperty<>();
@@ -43,6 +50,10 @@ public class SwitchContainerBlockEntity extends BlockEntity {
     private ModelData modelData = ModelData.EMPTY;
     private int vanillaSignal;
     private int cableSignals;
+    private int resolvedSignals;
+    private int isolatedDirections;
+    private CableNetworkManager.Observation networkObservation;
+    private List<Component> goggleLines;
     private long scheduledAt;
     private boolean loaded;
 
@@ -199,31 +210,85 @@ public class SwitchContainerBlockEntity extends BlockEntity {
 
     void setFrequency(int slot, int index, ItemStack stack) {
         SwitchInstance instance = instance(slot);
-        if (!(level instanceof ServerLevel server) || instance == null || index < 0 || index > 1) return;
+        if (instance == null || index < 0 || index > 1) return;
         var old = instance.configuration;
-        if (ItemStack.isSameItemSameComponents(old.frequency(index), stack)) return;
         ItemStack ghost = stack.copyWithCount(1);
-        instance.configuration = index == 0
-                ? new SwitchInstance.Configuration(ghost, old.second(), old.channel())
-                : new SwitchInstance.Configuration(old.first(), ghost, old.channel());
-        unlink(slot, server);
-        updateVanillaSignal();
-        link(slot, server);
-        sync();
+        applyConfiguration(slot, index == 0
+                ? new SwitchInstance.Configuration(ghost, old.second(), old.channel(), old.settings())
+                : new SwitchInstance.Configuration(old.first(), ghost, old.channel(), old.settings()));
     }
 
     void setChannel(int slot, @Nullable ControlChannel channel) {
         SwitchInstance instance = instance(slot);
-        if (!(level instanceof ServerLevel) || !isConsoleMounted() || instance == null
-                || instance.configuration.channel() == channel) return;
+        if (!isConsoleMounted() || instance == null) return;
         var old = instance.configuration;
-        instance.configuration = new SwitchInstance.Configuration(old.first(), old.second(), channel);
+        applyConfiguration(slot, new SwitchInstance.Configuration(old.first(), old.second(), channel, old.settings()));
+    }
+
+    void applyConfiguration(int slot, SwitchInstance.Configuration configuration) {
+        SwitchInstance instance = instance(slot);
+        if (!(level instanceof ServerLevel server) || instance == null || isRemoved()
+                || configuration.channel() != null && !isConsoleMounted()) return;
+        var old = instance.configuration;
+        boolean frequenciesChanged = !old.sameFrequency(configuration);
+        if (!frequenciesChanged && old.channel() == configuration.channel()
+                && old.settings().equals(configuration.settings())) return;
+        if (frequenciesChanged) unlink(slot, server);
+        instance.configuration = configuration;
+        updateVanillaSignal();
         updateCableSignals();
+        if (frequenciesChanged) link(slot, server);
         sync();
     }
 
     public int cableSignal(ControlChannel channel) {
         return channel.read(cableSignals);
+    }
+
+    int resolvedSignal(ControlChannel channel) {
+        return channel.read(resolvedSignals);
+    }
+
+    int installedControls() {
+        int occupied = 0;
+        for (var instance : switches) if (instance != null) occupied++;
+        return occupied;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        if (!isConsoleMounted()) return false;
+        if (goggleLines == null) {
+            List<Component> lines = new ArrayList<>();
+            CreateLang.builder().add(host().getName()).style(ChatFormatting.WHITE).forGoggles(lines);
+            CreateLang.builder().add(Component.translatable("create_industrial_details.control_console.network"))
+                    .style(ChatFormatting.GRAY).forGoggles(lines);
+            for (ControlChannel channel : ControlChannel.values()) {
+                ChatFormatting color = switch (channel) {
+                    case RED -> ChatFormatting.RED;
+                    case YELLOW -> ChatFormatting.YELLOW;
+                    case GREEN -> ChatFormatting.GREEN;
+                    case BLUE -> ChatFormatting.AQUA;
+                };
+                CreateLang.builder().add(Component.translatable("create_industrial_details.control_console.strength",
+                        Component.translatable(channel.translationKey()).withStyle(color), resolvedSignal(channel)))
+                        .style(ChatFormatting.GRAY).forGoggles(lines, 1);
+            }
+            CreateLang.builder().add(Component.translatable("create_industrial_details.control_console.installed",
+                    installedControls(), switches.length)).style(ChatFormatting.GRAY).forGoggles(lines);
+            if (isolatedDirections != 0) {
+                CreateLang.builder().add(Component.translatable("create_industrial_details.control_console.isolated_edges"))
+                        .style(ChatFormatting.GOLD).forGoggles(lines);
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    if ((isolatedDirections & ConsoleIsolation.bit(side)) == 0) continue;
+                    CreateLang.builder().add(Component.translatable("create_industrial_details.control_console.direction."
+                            + side.getSerializedName())).style(ChatFormatting.GRAY).forGoggles(lines, 1);
+                }
+            }
+            goggleLines = List.copyOf(lines);
+        }
+        tooltip.addAll(goggleLines);
+        return true;
     }
 
     private void updateCableSignals() {
@@ -310,6 +375,14 @@ public class SwitchContainerBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel server) {
             if (host() instanceof ControlConsoleBlock) ControlConsoleBlock.refreshJoins(server, worldPosition, getBlockState());
             restoreOutputs(server);
+            if (isConsoleMounted() && networkObservation == null) {
+                networkObservation = CableNetworks.get(server).observeConsole(worldPosition, snapshot -> {
+                    if (snapshot.signals() == resolvedSignals) return;
+                    resolvedSignals = snapshot.signals();
+                    goggleLines = null;
+                    server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+                });
+            }
         }
     }
 
@@ -341,6 +414,10 @@ public class SwitchContainerBlockEntity extends BlockEntity {
     @Override
     public void setRemoved() {
         super.setRemoved();
+        if (networkObservation != null) {
+            networkObservation.close();
+            networkObservation = null;
+        }
         loaded = false;
         if (level instanceof ServerLevel server) {
             for (int slot = 0; slot < switches.length; slot++) unlink(slot, server);
@@ -372,6 +449,7 @@ public class SwitchContainerBlockEntity extends BlockEntity {
     }
 
     private void sync() {
+        goggleLines = null;
         if (level instanceof ServerLevel server) {
             setChanged();
             server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -390,7 +468,12 @@ public class SwitchContainerBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        if (isConsoleMounted() && level instanceof ServerLevel server) {
+            tag.putInt("NetworkSignals", resolvedSignals);
+            tag.putByte("IsolatedDirections", (byte) CableNetworks.get(server).isolatedConsoleDirections(worldPosition));
+        }
+        return tag;
     }
 
     @Override
@@ -404,6 +487,11 @@ public class SwitchContainerBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (level == null || level.isClientSide) {
+            resolvedSignals = tag.getInt("NetworkSignals") & 0xffff;
+            isolatedDirections = tag.getByte("IsolatedDirections") & 15;
+            goggleLines = null;
+        }
         for (int slot = 0; slot < switches.length; slot++) {
             if (loaded && level instanceof ServerLevel server) unlink(slot, server);
             String key = "Slot" + slot;

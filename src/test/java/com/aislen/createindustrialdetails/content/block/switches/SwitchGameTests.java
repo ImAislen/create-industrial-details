@@ -2,12 +2,14 @@ package com.aislen.createindustrialdetails.content.block.switches;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.cable.CableNetworks;
+import com.aislen.createindustrialdetails.content.block.cable.ConsoleIsolation;
 import com.aislen.createindustrialdetails.content.block.cable.ControlChannel;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.aislen.createindustrialdetails.registry.ModDataComponents;
 import com.aislen.createindustrialdetails.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.redstone.link.LinkBehaviour;
@@ -39,6 +41,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -399,26 +403,28 @@ public class SwitchGameTests {
                 Direction end = inner ? facing : facing.getOpposite();
                 var arm = middle.relative(across);
                 var turned = middle.relative(end);
-                placeConsole(test, player, middle, facing);
-                placeConsole(test, player, arm, facing);
-                placeConsole(test, player, turned, other);
+                if (left) {
+                    placeConsole(test, player, middle, facing);
+                    placeConsole(test, player, turned, other);
+                } else {
+                    placeConsole(test, player, turned, other);
+                    placeConsole(test, player, middle, facing);
+                }
                 var host = host(test, middle);
+                test.assertTrue(host.getBlockState().getValue(ControlConsoleBlock.SHAPE)
+                                == net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT,
+                        "Two perpendicular consoles stay straight");
+                placeConsole(test, player, arm, facing);
                 var state = host.getBlockState();
                 var shape = state.getValue(ControlConsoleBlock.SHAPE);
                 test.assertTrue(ControlConsoleBlock.innerCorner(state) == inner
                                 && shape != net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT
                                 && ControlConsoleBlock.cornerFacing(state) == other,
-                        "A perpendicular run forms the expected corner");
-                test.assertTrue(ControlConsoleBlock.links(state, level.getBlockState(arm), across)
+                        "The third console forms the expected corner");
+                test.assertTrue(state.getValue(ControlConsoleBlock.JOIN_LEFT)
+                                && state.getValue(ControlConsoleBlock.JOIN_RIGHT)
                                 && ControlConsoleBlock.links(state, level.getBlockState(turned), end),
-                        "Both straight panels join the corner");
-                for (Direction side : List.of(across, end)) {
-                    var branch = level.getBlockState(middle.relative(side));
-                    var branchFacing = branch.getValue(ControlConsoleBlock.FACING);
-                    test.assertTrue(branch.getValue(side.getOpposite() == branchFacing.getCounterClockWise()
-                                    ? ControlConsoleBlock.JOIN_LEFT : ControlConsoleBlock.JOIN_RIGHT),
-                            "The adjacent panel removes its end wall");
-                }
+                        "The corner connects both arms");
                 for (int slot = 0; slot < SwitchMount.SLOT_COUNT; slot++) {
                     var center = host.mount().transform(slot, .5, 0, .5);
                     var hit = consoleRay(test, player, middle, center);
@@ -441,13 +447,13 @@ public class SwitchGameTests {
                 host.setChannel(0, ControlChannel.RED);
                 test.assertTrue(CableNetworks.get(level).read(turned).signal(ControlChannel.RED) == 15
                                 && CableNetworks.get(level).read(arm).signal(ControlChannel.RED) == 15,
-                        "Cable signals turn the corner");
-                level.removeBlock(turned, false);
+                        "Cable signals travel through both arms");
+                level.removeBlock(arm, false);
                 test.assertTrue(host.getBlockState().getValue(ControlConsoleBlock.SHAPE)
                                 == net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT
                                 && host.drops().size() == 4 && host.instance(0).signal == 15,
                         "A disconnected corner straightens without losing its switches");
-                level.removeBlock(arm, false);
+                level.removeBlock(turned, false);
                 level.removeBlock(middle, false);
             }
         }
@@ -499,7 +505,7 @@ public class SwitchGameTests {
         var other = pos.west();
         placeConsole(test, player, pos, Direction.NORTH);
         placeConsole(test, player, peer, Direction.NORTH);
-        placeConsole(test, player, other, Direction.WEST);
+        placeConsole(test, player, other, Direction.SOUTH);
         var linkReceiver = receiver(test, pos.south(2));
         var frequency = new ItemStack(Items.GOLD_NUGGET);
         var host = host(test, pos);
@@ -548,7 +554,7 @@ public class SwitchGameTests {
                 player.click(wrench, consoleBodyHit(test, player, restored));
                 test.assertTrue(level.getBlockState(pos).getValue(ControlConsoleBlock.FACING) == Direction.EAST
                                 && cables.read(peer).signal(ControlChannel.RED) == 0,
-                        "Wrench rotation moves the switches and splits the old cable network");
+                        "Wrench rotation moves the switches and breaks the straight connection");
                 targeting(test, player, restored, 0);
             });
             test.runAfterDelay(21, () -> {
@@ -686,6 +692,236 @@ public class SwitchGameTests {
         test.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void clipboardTargetsOneSwitchAndPreservesAnActivePulse(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new SwitchPlayer(test);
+        var support = test.absolutePos(new BlockPos(2, 2, 2));
+        var desk = support.above().east(2);
+        var surface = floorMount(test, player, SwitchType.TOGGLE_SWITCH, SwitchType.PUSH_BUTTON);
+        placeConsole(test, player, desk, Direction.NORTH);
+        var console = host(test, desk);
+        test.assertTrue(console.add(0, SwitchType.PUSH_BUTTON, 0, DyeColor.GREEN)
+                        && console.add(1, SwitchType.TOGGLE_SWITCH, 0, DyeColor.GREEN), "Populate two console slots");
+        var floor = host(test, surface);
+        var clipboard = AllBlocks.CLIPBOARD.asStack();
+        var first = new ItemStack(Items.GOLD_NUGGET);
+        var second = new ItemStack(Items.LAPIS_LAZULI);
+        console.setFrequency(1, 0, first);
+        console.setFrequency(1, 1, second);
+        console.setChannel(1, ControlChannel.BLUE);
+        var receiver = receiver(test, surface.south(2));
+        test.runAfterDelay(5, () -> {
+            var link = receiver.getBehaviour(LinkBehaviour.TYPE);
+            link.setFrequency(true, first);
+            link.setFrequency(false, second);
+            player.click(clipboard, targeting(test, player, console, 1));
+            var content = clipboard.get(AllDataComponents.CLIPBOARD_CONTENT);
+            var copied = content.copiedValues().orElseThrow().copy();
+            var settings = copied.getCompound(CreateIndustrialDetails.MOD_ID + ":switch");
+            test.assertTrue(settings.getString("Type").equals(SwitchType.TOGGLE_SWITCH.id())
+                            && !settings.contains("Signal") && !settings.contains("NextTick") && !settings.contains("Turn")
+                            && console.instance(1).signal == 0,
+                    "Native Clipboard stores only the targeted switch's settings and does not operate it");
+            // No current switch type accepts arbitrary private settings from a clipboard.
+            var foreign = new CompoundTag();
+            foreign.putInt("Foreign", 1);
+            settings.put("Settings", foreign);
+            clipboard.set(AllDataComponents.CLIPBOARD_CONTENT, content.setCopiedValues(copied));
+            player.click(ItemStack.EMPTY, targeting(test, player, floor, 1));
+            var pulse = floor.instance(1);
+            long deadline = pulse.nextTick;
+            test.assertTrue(level.getDirectSignalTo(surface.below()) == 15, "The unconfigured button initially powers vanilla");
+            test.assertTrue(pasteClipboard(player, clipboard, targeting(test, player, floor, 1)),
+                    "Left-click resolves the individual Push Button on the floor");
+            test.assertTrue(pulse.type == SwitchType.PUSH_BUTTON && pulse.nextTick == deadline && pulse.signal == 15
+                            && pulse.configuration.first().is(first.getItem()) && pulse.configuration.second().is(second.getItem())
+                            && pulse.configuration.channel() == null && pulse.configuration.settings().isEmpty()
+                            && !floor.instance(0).configuration.wireless(),
+                    "Common settings cross switch types, while the pulse, neighboring slot and surface restrictions are preserved");
+            test.assertTrue(level.getDirectSignalTo(surface.below()) == 0 && receiver.getReceivedSignal() == 15,
+                    "Pasting withdraws the previous vanilla output and immediately publishes the active wireless pulse");
+
+            console.operate(1, player);
+            var cables = CableNetworks.get(level);
+            test.assertTrue(cables.read(desk).signal(ControlChannel.BLUE) == 15, "The console toggle initially powers its channel");
+            floor.setFrequency(1, 1, ItemStack.EMPTY);
+            player.click(clipboard, targeting(test, player, floor, 1));
+            test.assertTrue(pasteClipboard(player, clipboard, targeting(test, player, console, 1))
+                            && console.instance(1).signal == 15
+                            && console.instance(1).configuration.channel() == null
+                            && cables.read(desk).signal(ControlChannel.BLUE) == 0 && receiver.getReceivedSignal() == 0,
+                    "Pasting onto an active console clears prior cable and wireless routes without toggling the switch");
+            test.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void clipboardReachesWallSwitchesAndBothCornerSlopes(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new SwitchPlayer(test);
+        var middle = test.absolutePos(new BlockPos(2, 3, 2));
+        var support = middle.offset(2, 0, 2);
+        var wallMount = SwitchMount.of(Direction.NORTH);
+        level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+        test.assertTrue(player.click(new ItemStack(ModItems.PUSH_BUTTON.get()), placement(support, wallMount, 2))
+                .consumesAction(), "Mount the source button on a wall");
+        var wall = host(test, support.north());
+        var clipboard = AllBlocks.CLIPBOARD.asStack();
+        var frequency = new ItemStack(Items.EMERALD);
+        wall.setFrequency(2, 0, frequency);
+        for (Direction branch : List.of(Direction.NORTH, Direction.SOUTH)) {
+            var turned = middle.relative(branch);
+            var arm = middle.relative(branch == Direction.NORTH ? Direction.WEST : Direction.EAST);
+            placeConsole(test, player, middle, Direction.NORTH);
+            placeConsole(test, player, turned, Direction.WEST);
+            placeConsole(test, player, arm, Direction.NORTH);
+            var console = host(test, middle);
+            console.add(0, SwitchType.TOGGLE_SWITCH, 0, DyeColor.GREEN);
+            console.add(1, SwitchType.PUSH_BUTTON, 0, DyeColor.RED);
+            wall.setFrequency(2, 0, frequency);
+            player.click(clipboard, targeting(test, player, wall, 2));
+            for (int slot = 0; slot < 2; slot++) {
+                test.assertTrue(pasteClipboard(player, clipboard, targeting(test, player, console, slot))
+                                && console.instance(slot).configuration.first().is(Items.EMERALD)
+                                && console.instance(slot).signal == 0,
+                        "Paste to each sloped face of the corner does not activate the switch");
+            }
+            console.setChannel(1, ControlChannel.GREEN);
+            var quartz = new ItemStack(Items.QUARTZ);
+            console.setFrequency(1, 1, quartz);
+            player.click(clipboard, targeting(test, player, console, 1));
+            test.assertTrue(pasteClipboard(player, clipboard, targeting(test, player, wall, 2))
+                            && wall.instance(2).configuration.second().is(Items.QUARTZ)
+                            && wall.instance(2).configuration.channel() == null && wall.instance(2).color == DyeColor.GREEN
+                            && console.instance(1).configuration.channel() == ControlChannel.GREEN,
+                    "Corner settings paste to a wall without its channel or physical colour");
+            level.removeBlock(turned, false);
+            level.removeBlock(arm, false);
+            level.removeBlock(middle, false);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void wrenchIsolationSplitsConsoleDiagnosticsAndSurvivesReload(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new SwitchPlayer(test);
+        var west = test.absolutePos(new BlockPos(1, 3, 2));
+        var center = west.east();
+        var east = center.east();
+        for (BlockPos pos : List.of(west, center, east)) placeConsole(test, player, pos, Direction.NORTH);
+        var left = host(test, west);
+        var middle = host(test, center);
+        var right = host(test, east);
+        left.add(0, SwitchType.TOGGLE_SWITCH, 0, DyeColor.GREEN);
+        left.add(1, SwitchType.PUSH_BUTTON, 0, DyeColor.GREEN);
+        middle.add(0, SwitchType.TOGGLE_SWITCH, 0, DyeColor.GREEN);
+        right.add(0, SwitchType.TOGGLE_SWITCH, 0, DyeColor.GREEN);
+        left.setChannel(0, ControlChannel.RED);
+        middle.setChannel(0, ControlChannel.RED);
+        right.setChannel(0, ControlChannel.BLUE);
+        test.runAfterDelay(5, () -> {
+            var cables = CableNetworks.get(level);
+            left.instance(0).signal = 7;
+            left.setChannel(0, ControlChannel.GREEN);
+            left.setChannel(0, ControlChannel.RED);
+            middle.operate(0, player);
+            right.operate(0, player);
+            cables.read(center);
+            var view = new SwitchContainerBlockEntity(center, middle.getBlockState());
+            view.loadWithComponents(middle.getUpdateTag(level.registryAccess()), level.registryAccess());
+            test.assertTrue(view.installedControls() == 1 && view.resolvedSignal(ControlChannel.RED) == 15
+                            && view.resolvedSignal(ControlChannel.BLUE) == 15 && view.resolvedSignal(ControlChannel.YELLOW) == 0
+                            && view.resolvedSignal(ControlChannel.GREEN) == 0,
+                    "The goggles snapshot shows all four resolved channels and only this console's occupancy");
+            var cabinet = middle.getBlockState();
+            var joint = new BlockHitResult(Vec3.atLowerCornerOf(center).add(.95, .25, 5.0 / 16),
+                    Direction.NORTH, center, false);
+            var wrench = AllItems.WRENCH.asStack();
+            test.assertTrue(player.click(wrench, joint).consumesAction() && middle.getBlockState() == cabinet,
+                    "Wrenching a lower joint isolates without rotating or changing the visual blockstate");
+            test.assertTrue(middle.resolvedSignal(ControlChannel.BLUE) == 0 && right.resolvedSignal(ControlChannel.RED) == 0
+                            && left.resolvedSignal(ControlChannel.RED) == 15 && right.resolvedSignal(ControlChannel.BLUE) == 15,
+                    "Isolation updates cached diagnostics immediately in both directions");
+            test.assertTrue(middle.getUpdateTag(level.registryAccess()).getByte("IsolatedDirections") == ConsoleIsolation.bit(Direction.EAST)
+                            && right.getUpdateTag(level.registryAccess()).getByte("IsolatedDirections") == ConsoleIsolation.bit(Direction.WEST),
+                    "Both ends report the same isolated joint in their own directions");
+            cables.toggleConsoleIsolation(center, Direction.WEST);
+            test.assertTrue(left.resolvedSignal(ControlChannel.RED) == 7
+                            && cables.isolatedConsoleDirections(center) == (ConsoleIsolation.bit(Direction.EAST) | ConsoleIsolation.bit(Direction.WEST)),
+                    "Each joint can be isolated independently and the local source remains");
+
+            var saved = ConsoleIsolation.get(level).save(new CompoundTag(), level.registryAccess());
+            var restored = ConsoleIsolation.load(saved, level.registryAccess());
+            test.assertTrue(restored.isIsolated(east, Direction.WEST) && restored.isIsolated(center, Direction.WEST)
+                            && !ConsoleIsolation.load(new CompoundTag(), level.registryAccess()).isIsolated(center, Direction.WEST),
+                    "Saved edges survive reload and worlds without isolation data default to connected");
+            var chunk = level.getChunkAt(center);
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkEvent.Unload(chunk));
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkEvent.Load(chunk, false));
+            test.runAfterDelay(2, () -> {
+                test.assertTrue(cables.read(center).signal(ControlChannel.BLUE) == 0
+                                && cables.isolatedConsoleDirections(center) == (ConsoleIsolation.bit(Direction.EAST) | ConsoleIsolation.bit(Direction.WEST)),
+                        "Chunk reload rebuilds the isolated graph");
+                player.click(wrench, joint);
+                test.assertTrue(middle.resolvedSignal(ControlChannel.BLUE) == 15 && right.resolvedSignal(ControlChannel.RED) == 15,
+                        "Wrenching the same joint immediately reconnects only that edge");
+                level.removeBlock(west, false);
+                placeConsole(test, player, west, Direction.NORTH);
+                test.assertTrue(cables.isolatedConsoleDirections(center) == 0
+                                && cables.read(west).signal(ControlChannel.RED) == 15,
+                        "Removing and replacing a console discards the old edge settings");
+                test.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void isolatedJointKeepsTheAlternativeRouteAroundAConsoleLoop(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new SwitchPlayer(test);
+        var a = test.absolutePos(new BlockPos(2, 3, 2));
+        var b = a.east(2);
+        var c = b.south(2);
+        var d = a.south(2);
+        placeConsole(test, player, a, Direction.SOUTH);
+        placeConsole(test, player, b, Direction.WEST);
+        placeConsole(test, player, c, Direction.NORTH);
+        placeConsole(test, player, d, Direction.EAST);
+        placeConsole(test, player, a.east(), Direction.SOUTH);
+        placeConsole(test, player, b.south(), Direction.WEST);
+        placeConsole(test, player, d.east(), Direction.NORTH);
+        placeConsole(test, player, a.south(), Direction.EAST);
+        var source = host(test, a);
+        source.add(0, SwitchType.TOGGLE_SWITCH, 0, DyeColor.GREEN);
+        source.setChannel(0, ControlChannel.YELLOW);
+        source.operate(0, player);
+        var cables = CableNetworks.get(level);
+        test.assertTrue(cables.read(b).signal(ControlChannel.YELLOW) == 15, "Corner arms close the loop");
+        var lowerEdge = consoleRay(test, player, a, new Vec3(.95, .125, .8125));
+        test.assertTrue(lowerEdge.getType() == HitResult.Type.BLOCK
+                        && player.click(AllItems.WRENCH.asStack(), lowerEdge).consumesAction()
+                        && cables.isolatedConsoleDirections(a) == ConsoleIsolation.bit(Direction.EAST),
+                "A wrench can isolate the lower edge of a populated corner");
+        test.assertTrue(cables.read(b).signal(ControlChannel.YELLOW) == 15,
+                "The other edges still provide an electrical path");
+        cables.toggleConsoleIsolation(a, Direction.SOUTH);
+        test.assertTrue(cables.read(b).signal(ControlChannel.YELLOW) == 0 && cables.read(a).signal(ControlChannel.YELLOW) == 15,
+                "Cutting both edges isolates the source without changing the corner shape");
+        test.succeed();
+    }
+
+    private static boolean pasteClipboard(SwitchPlayer player, ItemStack clipboard, BlockHitResult hit) {
+        var side = hit.getDirection();
+        var head = hit.getLocation().add(Vec3.atLowerCornerOf(side.getNormal()).scale(.7));
+        player.setPos(head.x, head.y - player.getEyeHeight(), head.z);
+        player.setXRot(side == Direction.UP ? 90 : side == Direction.DOWN ? -90 : 0);
+        if (side.getAxis().isHorizontal()) player.setYRot(side.getOpposite().toYRot());
+        player.setItemInHand(InteractionHand.MAIN_HAND, clipboard);
+        return NeoForge.EVENT_BUS.post(new LeftClickBlock(player, hit.getBlockPos(), side, LeftClickBlock.Action.START)).isCanceled();
+    }
+
     private static void placeConsole(GameTestHelper test, SwitchPlayer player, BlockPos pos, Direction facing) {
         test.getLevel().setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
         player.setYRot(facing.getOpposite().toYRot());
@@ -695,7 +931,9 @@ public class SwitchGameTests {
 
     private static BlockHitResult consoleRay(GameTestHelper test, SwitchPlayer player, BlockPos pos, Vec3 point) {
         Vec3 target = Vec3.atLowerCornerOf(pos).add(point);
-        player.setPos(target.x, target.y + .4 - player.getEyeHeight(), target.z);
+        // A sloped-panel test should start above the panel but inside this block's cell.
+        double eyeY = pos.getY() + (point.y < 1 ? Math.min(point.y + .4, .999) : point.y + .4);
+        player.setPos(target.x, eyeY - player.getEyeHeight(), target.z);
         return test.getLevel().clip(new ClipContext(player.getEyePosition(), target.subtract(0, .4, 0),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
     }

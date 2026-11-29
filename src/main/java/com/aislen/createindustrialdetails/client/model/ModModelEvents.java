@@ -138,11 +138,12 @@ public final class ModModelEvents {
                             && state.getValue(ControlConsoleBlock.SHAPE) != StairsShape.STRAIGHT;
                     var mount = host.mount(state);
                     var existing = switchModels.get(mount);
-                    if (existing != null) return corner ? existing : existing.withBody(original);
                     if (corner) {
                         original = new ControlConsoleCornerModel(original, state.getValue(ControlConsoleBlock.FACING),
-                                ControlConsoleBlock.cornerFacing(state), ControlConsoleBlock.innerCorner(state));
+                                ControlConsoleBlock.cornerFacing(state), ControlConsoleBlock.innerCorner(state),
+                                state.getValue(ControlConsoleBlock.JOIN_LEFT), state.getValue(ControlConsoleBlock.JOIN_RIGHT));
                     }
+                    if (existing != null) return existing.withBody(original);
                     var model = new SwitchContainerModel(original, mount, models);
                     switchModels.put(mount, model);
                     return model;

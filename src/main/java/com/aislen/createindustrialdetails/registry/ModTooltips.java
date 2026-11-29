@@ -13,21 +13,17 @@ public final class ModTooltips {
     }
 
     public static void register() {
-        Item grateItem =
-                ModBlocks.INDUSTRIAL_STEEL_GRATE.get().asItem();
-
-        TooltipModifier.REGISTRY.register(
-                grateItem,
-                new ItemDescription.Modifier(
-                        grateItem,
-                        FontHelper.Palette.STANDARD_CREATE
-                )
-        );
+        registerDescription(ModBlocks.INDUSTRIAL_STEEL_GRATE.asItem());
+        registerDescription(ModBlocks.CONTROL_CONSOLE.asItem());
 
         for (SwitchType type : SwitchType.values()) {
             Item item = type.item();
             ItemDescription.useKey(item, "item.create_industrial_details.switch");
-            TooltipModifier.REGISTRY.register(item, new ItemDescription.Modifier(item, FontHelper.Palette.STANDARD_CREATE));
+            registerDescription(item);
         }
+    }
+
+    private static void registerDescription(Item item) {
+        TooltipModifier.REGISTRY.register(item, new ItemDescription.Modifier(item, FontHelper.Palette.STANDARD_CREATE));
     }
 }
