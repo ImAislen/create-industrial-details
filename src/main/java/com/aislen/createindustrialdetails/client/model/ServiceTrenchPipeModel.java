@@ -33,9 +33,11 @@ public final class ServiceTrenchPipeModel extends BakedModelWrapperWithData {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
-        var types = new ArrayList<ChunkRenderTypeSet>();
-        types.add(super.getRenderTypes(state, random, data));
+        var base = super.getRenderTypes(state, random, data);
         int mask = data.has(EXPOSED_ENDS) ? data.get(EXPOSED_ENDS) : 0;
+        if (mask == 0) return base;
+        var types = new ArrayList<ChunkRenderTypeSet>();
+        types.add(base);
         for (Direction end : Direction.values()) {
             if ((mask & (1 << end.ordinal())) != 0)
                 types.add(rim(end).getRenderTypes(state, random, data));
@@ -45,8 +47,10 @@ public final class ServiceTrenchPipeModel extends BakedModelWrapperWithData {
 
     @Override
     public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType renderType) {
-        var quads = new ArrayList<>(super.getQuads(state, side, random, data, renderType));
+        var base = super.getQuads(state, side, random, data, renderType);
         int mask = data.has(EXPOSED_ENDS) ? data.get(EXPOSED_ENDS) : 0;
+        if (mask == 0) return base;
+        var quads = new ArrayList<>(base);
         quads.removeIf(quad -> (mask & (1 << quad.getDirection().ordinal())) != 0 && isTubeEndCap(quad));
         for (Direction end : Direction.values()) {
             if ((mask & (1 << end.ordinal())) != 0)

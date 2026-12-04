@@ -59,6 +59,7 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.INDUSTRIAL_STEEL_GRATE.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_HATCH.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_BEAM.get());
+        output.accept(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get());
         output.accept(ModBlocks.SERVICE_TRENCH.get());
         output.accept(ModBlocks.SMALL_STEEL_WALL_BRACKET.get());
         output.accept(ModBlocks.STEEL_WALL_BRACKET.get());

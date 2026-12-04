@@ -7,10 +7,14 @@ import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.cable.ControlBoxBlockEntity;
 import com.simibubi.create.content.decoration.copycat.CopycatBlockEntity;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.trench.*;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussPipeBlockEntity;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.lighting.cagedlamp.IndustrialSteelCagedLampBlockEntity;
 import com.aislen.createindustrialdetails.content.block.woodenbeam.WoodenBeamBlockEntity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -59,6 +63,28 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServiceTrenchGlassPipeBlockEntity>> SERVICE_TRENCH_GLASS_PIPE =
             BLOCK_ENTITY_TYPES.register("service_trench_glass_pipe", () -> BlockEntityType.Builder.of(
                     ServiceTrenchGlassPipeBlockEntity::new, ModBlocks.SERVICE_TRENCH_GLASS_PIPE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrussPipeBlockEntity>> TRUSS_PIPE =
+            BLOCK_ENTITY_TYPES.register("industrial_steel_truss_pipe", () -> BlockEntityType.Builder.of(
+                    ModBlockEntities::newTrussPipe, ModBlocks.TRUSS_PIPE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrussPipeBlockEntity>> TRUSS_GLASS_PIPE =
+            BLOCK_ENTITY_TYPES.register("industrial_steel_truss_glass_pipe", () -> BlockEntityType.Builder.of(
+                    ModBlockEntities::newTrussGlassPipe, ModBlocks.TRUSS_GLASS_PIPE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticBlockEntity>> TRUSS_SHAFT =
+            BLOCK_ENTITY_TYPES.register("industrial_steel_truss_shaft", () -> BlockEntityType.Builder.of(
+                    ModBlockEntities::newTrussShaft, ModBlocks.TRUSS_SHAFT.get()).build(null));
+
+    private static TrussPipeBlockEntity newTrussPipe(BlockPos pos, BlockState state) {
+        return new TrussPipeBlockEntity(TRUSS_PIPE.get(), pos, state);
+    }
+
+    private static TrussPipeBlockEntity newTrussGlassPipe(BlockPos pos, BlockState state) {
+        return new TrussPipeBlockEntity(TRUSS_GLASS_PIPE.get(), pos, state);
+    }
+
+    private static KineticBlockEntity newTrussShaft(BlockPos pos, BlockState state) {
+        return new KineticBlockEntity(TRUSS_SHAFT.get(), pos, state);
+    }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CopycatBlockEntity>> COPYCAT_DIAGONAL_BYTE =
             BLOCK_ENTITY_TYPES.register("copycat_diagonal_byte", () -> BlockEntityType.Builder.of(

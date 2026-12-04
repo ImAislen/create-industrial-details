@@ -24,6 +24,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 
 @EventBusSubscriber(
         modid = CreateIndustrialDetails.MOD_ID,
@@ -66,6 +67,12 @@ public final class ModModelEvents {
     private static final ResourceLocation VERTICAL_CROSS_ROTATED =
             id("block/industrial_steel/industrial_steel_beam/industrial_steel_beam_vertical_cross_rotated");
 
+
+    @SubscribeEvent
+    public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
+        IGeometryLoader<IndustrialSteelTrussGeometry> loader = IndustrialSteelTrussGeometry::read;
+        event.register(id("industrial_steel_truss"), loader);
+    }
 
     @SubscribeEvent
     public static void registerCopycatColors(RegisterColorHandlersEvent.Block event) {
@@ -129,6 +136,20 @@ public final class ModModelEvents {
     ) {
         Map<ModelResourceLocation, BakedModel> models =
                 event.getModels();
+
+        var trussFrame = models.get(BlockModelShaper.stateToModelLocation(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get().defaultBlockState()));
+        if (trussFrame != null) {
+            var pipeModels = new java.util.IdentityHashMap<BakedModel, BakedModel>();
+            for (var truss : java.util.List.of(ModBlocks.TRUSS_PIPE, ModBlocks.TRUSS_GLASS_PIPE)) {
+                for (BlockState state : truss.get().getStateDefinition().getPossibleStates()) {
+                    models.computeIfPresent(BlockModelShaper.stateToModelLocation(state), (key, pipe) ->
+                            pipeModels.computeIfAbsent(pipe, utility -> new TrussUtilityModel(trussFrame, utility)));
+                }
+            }
+            for (BlockState state : ModBlocks.TRUSS_SHAFT.get().getStateDefinition().getPossibleStates()) {
+                models.put(BlockModelShaper.stateToModelLocation(state), trussFrame);
+            }
+        }
 
         var switchModels = new java.util.HashMap<SwitchMount, SwitchContainerModel>();
         for (var host : java.util.List.of(ModBlocks.SWITCH_CONTAINER.get(), ModBlocks.CONTROL_CONSOLE.get())) {

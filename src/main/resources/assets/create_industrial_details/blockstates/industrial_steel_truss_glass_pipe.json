@@ -1,0 +1,31 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/industrial_steel/service_trench_glass_window",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "y"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/industrial_steel/service_trench_glass_window"
+      }
+    },
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "create_industrial_details:block/industrial_steel/service_trench_glass_window",
+        "x": 90
+      }
+    }
+  ]
+}

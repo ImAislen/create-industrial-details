@@ -33,6 +33,10 @@ public final class ModBlockEntityRenderers {
                 com.simibubi.create.content.kinetics.base.ShaftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SERVICE_TRENCH_GLASS_PIPE.get(),
                 com.simibubi.create.content.fluids.pipes.TransparentStraightPipeRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TRUSS_SHAFT.get(),
+                com.simibubi.create.content.kinetics.base.ShaftRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TRUSS_GLASS_PIPE.get(),
+                com.simibubi.create.content.fluids.pipes.TransparentStraightPipeRenderer::new);
         WoodenBeamBlockEntity.CLIENT_ENDPOINT_UPDATE_LISTENER = WoodenBeamInteractionHandler::update;
         WoodenBeamBlockEntity.CLIENT_ENDPOINT_REMOVE_LISTENER = WoodenBeamInteractionHandler::remove;
         event.registerBlockEntityRenderer(
@@ -48,6 +52,12 @@ public final class ModBlockEntityRenderers {
                     .factory(com.simibubi.create.content.kinetics.base.ShaftVisual::new)
                     .apply();
             SimpleBlockEntityVisualizer.builder(ModBlockEntities.SERVICE_TRENCH_GLASS_PIPE.get())
+                    .factory(com.simibubi.create.content.fluids.pipes.GlassPipeVisual::new)
+                    .apply();
+            SimpleBlockEntityVisualizer.builder(ModBlockEntities.TRUSS_SHAFT.get())
+                    .factory(com.simibubi.create.content.kinetics.base.ShaftVisual::new)
+                    .apply();
+            SimpleBlockEntityVisualizer.builder(ModBlockEntities.TRUSS_GLASS_PIPE.get())
                     .factory(com.simibubi.create.content.fluids.pipes.GlassPipeVisual::new)
                     .apply();
             StrutsFlywheelCompatLoader.init();

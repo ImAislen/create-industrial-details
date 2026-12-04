@@ -8,12 +8,12 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-final class ServiceTrenchFluidInspection {
+public final class ServiceTrenchFluidInspection {
     private ServiceTrenchFluidInspection() {}
 
-    static boolean addToTooltip(SmartBlockEntity pipe, List<Component> tooltip) {
+    public static boolean addToTooltip(SmartBlockEntity pipe, List<Component> tooltip) {
         List<Component> information = new ArrayList<>();
-        information.add(Component.translatable("block.create_industrial_details.service_trench"));
+        information.add(pipe.getBlockState().getBlock().getName());
         information.add(Component.translatable("create_industrial_details.goggles.encased_pipe"));
         var transport = pipe.getBehaviour(FluidTransportBehaviour.TYPE);
         boolean found = false;

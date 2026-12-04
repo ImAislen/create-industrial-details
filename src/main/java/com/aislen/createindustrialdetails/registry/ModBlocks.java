@@ -21,6 +21,10 @@ import com.aislen.createindustrialdetails.content.block.industrialsteel.Industri
 import com.aislen.createindustrialdetails.content.block.industrialsteel.beam.IndustrialSteelBeamBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.panel.IndustrialSteelPanelBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.panel.IndustrialSteelPanelShaftPenetrationBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.IndustrialSteelTrussBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussInteractions.TrussItem;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussPipeBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussShaftBlock;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketBlock;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketBlockItem;
 import com.aislen.createindustrialdetails.content.block.supports.SteelWallBracketBlock;
@@ -201,6 +205,20 @@ public final class ModBlocks {
                                     .noOcclusion()
                     )
             );
+
+    public static final DeferredBlock<IndustrialSteelTrussBlock> INDUSTRIAL_STEEL_TRUSS_BLOCK =
+            registerBlockWithItem("industrial_steel_truss_block", () -> new IndustrialSteelTrussBlock(trussProperties()), TrussItem::new);
+    public static final DeferredBlock<TrussPipeBlock> TRUSS_PIPE =
+            BLOCKS.register("industrial_steel_truss_pipe", () -> new TrussPipeBlock(trussProperties()));
+    public static final DeferredBlock<TrussPipeBlock.Glass> TRUSS_GLASS_PIPE =
+            BLOCKS.register("industrial_steel_truss_glass_pipe", () -> new TrussPipeBlock.Glass(trussProperties()));
+    public static final DeferredBlock<TrussShaftBlock> TRUSS_SHAFT =
+            BLOCKS.register("industrial_steel_truss_shaft", () -> new TrussShaftBlock(trussProperties()));
+
+    private static BlockBehaviour.Properties trussProperties() {
+        return BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get()).noOcclusion()
+                .isViewBlocking((state, level, pos) -> false);
+    }
 
     public static final DeferredBlock<SmallSteelWallBracketBlock> SMALL_STEEL_WALL_BRACKET =
             registerBlockWithItem(

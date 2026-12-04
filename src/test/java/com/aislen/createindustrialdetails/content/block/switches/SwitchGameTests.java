@@ -507,7 +507,8 @@ public class SwitchGameTests {
         placeConsole(test, player, peer, Direction.NORTH);
         placeConsole(test, player, other, Direction.SOUTH);
         var linkReceiver = receiver(test, pos.south(2));
-        var frequency = new ItemStack(Items.GOLD_NUGGET);
+        // Parallel GameTests share Create's wireless network. Keep this frequency unique to the fixture.
+        var frequency = new ItemStack(Items.PRISMARINE_CRYSTALS);
         var host = host(test, pos);
         var mount = host.mount();
         for (int slot = 0; slot < 2; slot++) {
