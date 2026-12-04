@@ -58,6 +58,7 @@ public final class CreateIndustrialDetails {
     private static void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModTooltips.register();
+            com.aislen.createindustrialdetails.content.block.conveyor.BeltHoods.registerMovementCheck();
             BlockStressValues.IMPACTS.register(ModBlocks.PNEUMATIC_LAUNCHER.get(), () -> 4);
             com.simibubi.create.content.decoration.encasing.EncasingRegistry.addVariant(
                     com.simibubi.create.AllBlocks.FLUID_PIPE.get(), ModBlocks.SERVICE_TRENCH_PIPE.get());

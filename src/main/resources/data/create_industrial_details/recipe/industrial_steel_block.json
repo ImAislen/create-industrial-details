@@ -4,7 +4,7 @@
     "item": "create:industrial_iron_block"
   },
   "result": {
-    "id": "create_industrial_details:industrial_steel_block",
+    "id": "create_industrial_details:block_of_industrial_steel",
     "count": 1
   }
 }

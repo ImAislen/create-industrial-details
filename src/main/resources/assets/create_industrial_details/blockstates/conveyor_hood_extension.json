@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "create_industrial_details:block/industrial_steel/conveyor_hood/extended_upper"
+    },
+    "axis=x": {
+      "model": "create_industrial_details:block/industrial_steel/conveyor_hood/extended_upper",
+      "y": 90
+    }
+  }
+}

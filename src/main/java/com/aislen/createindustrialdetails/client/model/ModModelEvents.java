@@ -84,6 +84,7 @@ public final class ModModelEvents {
     public static void registerAdditional(
             ModelEvent.RegisterAdditional event
     ) {
+        ConveyorHoodModel.register(event);
         ControlBoxRenderer.registerModels(event);
         SwitchContainerModel.registerModels(event);
         for (var color : IndividualCableColor.values()) {
@@ -311,6 +312,11 @@ public final class ModModelEvents {
     }
 
 
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void wrapConveyorHoods(ModelEvent.ModifyBakingResult event) {
+        ConveyorHoodModel.wrapBelts(event);
+    }
 
     private static BakedModel getModel(
             Map<ModelResourceLocation, BakedModel> models,

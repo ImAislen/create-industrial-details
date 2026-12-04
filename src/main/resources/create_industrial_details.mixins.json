@@ -2,6 +2,18 @@
   "required": true,
   "package": "com.aislen.createindustrialdetails.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["PneumaticGogglesMixin"],
-  "injectors": {"defaultRequire": 1}
+  "client": [
+    "PneumaticGogglesMixin",
+    "BeltHoodItemRenderingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "BeltHoodStorageMixin",
+    "BeltHoodBlockMixin",
+    "BeltHoodCreativeBreakMixin",
+    "BeltHoodSlicerMixin",
+    "BeltHoodWrenchMixin"
+  ]
 }

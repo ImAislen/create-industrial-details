@@ -21,6 +21,9 @@ public final class ModItems {
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(CreateIndustrialDetails.MOD_ID);
 
+    public static final DeferredItem<Item> INDUSTRIAL_STEEL_CONVEYOR_HOOD = ITEMS.register(
+            "industrial_steel_conveyor_hood", () -> new Item(new Item.Properties()));
+
     public static final DeferredItem<SwitchItem> TOGGLE_SWITCH = ITEMS.register("toggle_switch",
             () -> new SwitchItem(ModBlocks.SWITCH_CONTAINER.get(), new Item.Properties(), SwitchType.TOGGLE_SWITCH));
     public static final DeferredItem<SwitchItem> PUSH_BUTTON = ITEMS.register("push_button",

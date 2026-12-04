@@ -1,0 +1,6 @@
+{
+  "parent": "create_industrial_details:block/industrial_steel/corrugated/corrugated_industrial_steel",
+  "textures": {
+    "0": "create_industrial_details:block/industrial_steel/corrugated/corrugated_industrial_steel_continuous"
+  }
+}

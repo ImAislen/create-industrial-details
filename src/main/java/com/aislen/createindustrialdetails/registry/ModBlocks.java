@@ -1,5 +1,8 @@
 package com.aislen.createindustrialdetails.registry;
 
+import com.aislen.createindustrialdetails.content.block.conveyor.HoodExtensionBlock;
+import com.aislen.createindustrialdetails.content.block.conveyor.DiagonalHoodSpaceBlock;
+
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticStationBlock;
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticSupportBlock;
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticLauncherBlock;
@@ -16,6 +19,7 @@ import com.aislen.createindustrialdetails.content.block.airduct.AirVentBlock;
 import com.aislen.createindustrialdetails.content.block.cable.CableTrayBlock;
 import com.aislen.createindustrialdetails.content.block.cable.ControlBoxBlock;
 import com.aislen.createindustrialdetails.content.block.copycat.CopycatDiagonalByteBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.CorrugatedIndustrialSteelBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelGrateBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelHatchBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.beam.IndustrialSteelBeamBlock;
@@ -134,6 +138,23 @@ public final class ModBlocks {
             registerBlockWithItem("block_of_industrial_steel", () -> new Block(
                     BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_BLOCK)
                             .mapColor(MapColor.COLOR_GRAY).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops()
+            ));
+
+    public static final DeferredBlock<DiagonalHoodSpaceBlock> DIAGONAL_HOOD_SPACE =
+            BLOCKS.register("diagonal_hood_space", () -> new DiagonalHoodSpaceBlock(
+                    BlockBehaviour.Properties.of().strength(-1, 3600000).noOcclusion().noLootTable().noCollission()
+                            .isViewBlocking((state, level, pos) -> false)
+                            .isSuffocating((state, level, pos) -> false)
+                            .pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredBlock<HoodExtensionBlock> CONVEYOR_HOOD_EXTENSION =
+            BLOCKS.register("conveyor_hood_extension", () -> new HoodExtensionBlock(
+                    BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get()).noOcclusion()
+                            .pushReaction(PushReaction.BLOCK)));
+
+    public static final DeferredBlock<CorrugatedIndustrialSteelBlock> CORRUGATED_INDUSTRIAL_STEEL =
+            registerBlockWithItem("corrugated_industrial_steel", () -> new CorrugatedIndustrialSteelBlock(
+                    BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get())
             ));
 
     public static final DeferredBlock<Block> BLOCK_OF_PLATED_INDUSTRIAL_STEEL =

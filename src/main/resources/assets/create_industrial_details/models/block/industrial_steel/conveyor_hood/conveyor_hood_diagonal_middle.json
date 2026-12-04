@@ -1,0 +1,97 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"texture_size": [64, 64],
+	"textures": {
+		"0": "create_industrial_details:block/industrial_steel/conveyor_hood",
+		"particle": "create_industrial_details:block/industrial_steel/conveyor_hood"
+	},
+	"elements": [
+		{
+			"name": "Left Face",
+			"from": [0, 11, -3.3137],
+			"to": [1, 16, 19.3137],
+			"rotation": {"angle": 45, "axis": "x", "origin": [8, 8, 8]},
+			"faces": {
+				"north": {"uv": [6, 5, 6.25, 6.25], "texture": "#0"},
+				"east": {"uv": [0.5, 0, 16, 4.75], "texture": "#0"},
+				"south": {"uv": [6.25, 5, 6.5, 6.25], "texture": "#0"},
+				"west": {"uv": [0.5, 10.75, 16, 16], "texture": "#0"},
+				"up": {"uv": [16, 5, 0.5, 6.25], "rotation": 270, "texture": "#0"},
+				"down": {"uv": [4.25, 5, 4.5, 9], "texture": "#0"}
+			}
+		},
+		{
+			"name": "Right Face",
+			"from": [15, 11, -3.3137],
+			"to": [16, 16, 19.3137],
+			"rotation": {"angle": 45, "axis": "x", "origin": [8, 8, 8]},
+			"faces": {
+				"north": {"uv": [6, 6.25, 6.25, 7.5], "texture": "#0"},
+				"east": {"uv": [16, 10.75, 0.5, 16], "texture": "#0"},
+				"south": {"uv": [6.25, 6.25, 6.5, 7.5], "texture": "#0"},
+				"west": {"uv": [16, 3.75, 0.5, 5], "texture": "#0"},
+				"up": {"uv": [16, 5, 0.5, 6.25], "rotation": 270, "texture": "#0"},
+				"down": {"uv": [4.75, 5, 5, 9], "texture": "#0"}
+			}
+		},
+		{
+			"name": "Top Face",
+			"from": [1, 15, -3.3137],
+			"to": [15, 16, 19.3137],
+			"rotation": {"angle": 45, "axis": "x", "origin": [8, 8, 8]},
+			"faces": {
+				"north": {"uv": [5.5, 5, 5.75, 8.5], "rotation": 270, "texture": "#0"},
+				"east": {"uv": [5, 5, 5.25, 9], "rotation": 90, "texture": "#0"},
+				"south": {"uv": [5.75, 5, 6, 8.5], "rotation": 90, "texture": "#0"},
+				"west": {"uv": [5.25, 5, 5.5, 9], "rotation": 90, "texture": "#0"},
+				"up": {"uv": [0.5, 0, 16, 14], "rotation": 90, "texture": "#0"},
+				"down": {"uv": [0.5, 0, 16, 14], "rotation": 90, "texture": "#0"}
+			}
+		}
+	],
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [75, 45, 0],
+			"translation": [0, 2.5, 0],
+			"scale": [0.375, 0.375, 0.375]
+		},
+		"thirdperson_lefthand": {
+			"rotation": [75, 45, 0],
+			"translation": [0, 2.5, 0],
+			"scale": [0.375, 0.375, 0.375]
+		},
+		"firstperson_righthand": {
+			"rotation": [0, 45, 0],
+			"scale": [0.4, 0.4, 0.4]
+		},
+		"firstperson_lefthand": {
+			"rotation": [0, -135, 0],
+			"scale": [0.4, 0.4, 0.4]
+		},
+		"ground": {
+			"translation": [0, 3, 0],
+			"scale": [0.25, 0.25, 0.25]
+		},
+		"gui": {
+			"rotation": [30, -135, 0],
+			"translation": [0, -3.25, 0],
+			"scale": [0.625, 0.625, 0.625]
+		},
+		"fixed": {
+			"scale": [0.5, 0.5, 0.5]
+		},
+		"on_shelf": {
+			"rotation": [0, -180, 0]
+		}
+	},
+	"groups": [
+		{
+			"name": "Cover",
+			"origin": [8, 8, 8],
+			"scope": 0,
+			"color": 0,
+			"children": [0, 1, 2]
+		}
+	]
+}

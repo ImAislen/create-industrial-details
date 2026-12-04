@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "create_industrial_details:block_of_industrial_steel"
+  },
+  "result": {
+    "id": "create_industrial_details:corrugated_industrial_steel",
+    "count": 1
+  }
+}
