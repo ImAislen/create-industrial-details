@@ -140,6 +140,16 @@ public final class ModBlocks {
                             .mapColor(MapColor.COLOR_GRAY).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops()
             ));
 
+    public static final DeferredBlock<Block> GALVANIZED_STEEL_BLOCK =
+            registerBlockWithItem("galvanized_steel_block", () -> new Block(
+                    BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get())
+            ));
+
+    public static final DeferredBlock<Block> SMOOTH_GALVANIZED_STEEL_BLOCK =
+            registerBlockWithItem("smooth_galvanized_steel_block", () -> new Block(
+                    BlockBehaviour.Properties.ofFullCopy(GALVANIZED_STEEL_BLOCK.get())
+            ));
+
     public static final DeferredBlock<DiagonalHoodSpaceBlock> DIAGONAL_HOOD_SPACE =
             BLOCKS.register("diagonal_hood_space", () -> new DiagonalHoodSpaceBlock(
                     BlockBehaviour.Properties.of().strength(-1, 3600000).noOcclusion().noLootTable().noCollission()

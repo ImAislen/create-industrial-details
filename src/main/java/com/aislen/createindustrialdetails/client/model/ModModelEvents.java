@@ -32,6 +32,8 @@ import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 )
 public final class ModModelEvents {
     private static final PlatedIndustrialSteelCTBehaviour PLATED_STEEL_CT = new PlatedIndustrialSteelCTBehaviour();
+    private static final SmoothGalvanizedSteelCTBehaviour SMOOTH_GALVANIZED_STEEL_CT =
+            new SmoothGalvanizedSteelCTBehaviour();
     private static final ServiceTrenchCTBehaviour TRENCH_CT = new ServiceTrenchCTBehaviour();
     private static final AirDuctCasingCTBehaviour AIR_DUCT_CT = new AirDuctCasingCTBehaviour(
             com.simibubi.create.CreateClient.CASING_CONNECTIVITY);
@@ -215,6 +217,10 @@ public final class ModModelEvents {
         models.computeIfPresent(BlockModelShaper.stateToModelLocation(platedState),
                 (key, original) -> new CTModel(
                         original, PLATED_STEEL_CT));
+
+        var smoothGalvanizedState = ModBlocks.SMOOTH_GALVANIZED_STEEL_BLOCK.get().defaultBlockState();
+        models.computeIfPresent(BlockModelShaper.stateToModelLocation(smoothGalvanizedState),
+                (key, original) -> new CTModel(original, SMOOTH_GALVANIZED_STEEL_CT));
 
         for (BlockState state : ModBlocks.AIR_DUCT.get().getStateDefinition().getPossibleStates()) {
             if (!state.getValue(com.aislen.createindustrialdetails.content.block.airduct.AirDuctBlock.CASING).isConnectedTexture()) continue;

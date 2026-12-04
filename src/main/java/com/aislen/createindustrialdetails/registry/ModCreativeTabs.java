@@ -54,6 +54,8 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.BLOCK_OF_INDUSTRIAL_STEEL.get());
         output.accept(ModBlocks.BLOCK_OF_PLATED_INDUSTRIAL_STEEL.get());
         output.accept(ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get());
+        output.accept(ModBlocks.GALVANIZED_STEEL_BLOCK.get());
+        output.accept(ModBlocks.SMOOTH_GALVANIZED_STEEL_BLOCK.get());
         output.accept(ModBlocks.MOORING_BOLLARD.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_PANEL.get());
         output.accept(ModBlocks.COPYCAT_DIAGONAL_BYTE.get());

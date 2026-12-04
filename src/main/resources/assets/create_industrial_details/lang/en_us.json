@@ -190,6 +190,8 @@
   "create_industrial_details.goggles.none": "None detected",
   "block.create_industrial_details.service_trench_glass_pipe": "Service Trench",
   "block.create_industrial_details.block_of_industrial_steel": "Block of Industrial Steel",
+  "block.create_industrial_details.galvanized_steel_block": "Block of Galvanized Steel",
+  "block.create_industrial_details.smooth_galvanized_steel_block": "Block of Smooth Galvanized Steel",
   "block.create_industrial_details.corrugated_industrial_steel": "Corrugated Industrial Steel",
   "block.create_industrial_details.block_of_plated_industrial_steel": "Block of Plated Industrial Steel",
   "create_industrial_details.cable_network.title": "Cable Network",
