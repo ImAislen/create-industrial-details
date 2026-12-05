@@ -98,7 +98,8 @@ public final class HoodInteractions {
             }
             if (!diagonal && height == 1) {
                 var extension = ModBlocks.CONVEYOR_HOOD_EXTENSION.get().defaultBlockState()
-                        .setValue(BlockStateProperties.HORIZONTAL_AXIS, BeltHoods.axis(state));
+                        .setValue(BlockStateProperties.HORIZONTAL_AXIS, BeltHoods.axis(state))
+                        .setValue(HoodExtensionBlock.MATERIAL, material);
                 if (!level.isUnobstructed(extension, pos.above(), net.minecraft.world.phys.shapes.CollisionContext.empty())
                         || CatnipServices.HOOKS.playerPlaceSingleBlock(player, level, pos.above(), extension)
                         || level.getBlockState(pos.above()) != extension) {

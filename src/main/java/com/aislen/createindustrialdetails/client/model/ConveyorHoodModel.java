@@ -1,7 +1,10 @@
 package com.aislen.createindustrialdetails.client.model;
 
+import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.conveyor.BeltHoods;
 import com.aislen.createindustrialdetails.content.block.conveyor.DiagonalHoodSpaces;
+import com.aislen.createindustrialdetails.content.block.conveyor.BeltHoodAccess;
+import com.aislen.createindustrialdetails.content.block.conveyor.HoodMaterial;
 import com.simibubi.create.foundation.model.BakedQuadHelper;
 import com.mojang.math.Transformation;
 import com.simibubi.create.AllBlocks;
@@ -26,52 +29,66 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
-    private static final ModelProperty<Integer> HEIGHT = new ModelProperty<>();
+    private static final ModelProperty<HoodModelData> HOOD = new ModelProperty<>();
     private static final ChunkRenderTypeSet SOLID = ChunkRenderTypeSet.of(RenderType.solid());
-    private static final String MODEL_DIRECTORY = "block/industrial_steel/conveyor_hood/";
-    private static final ModelResourceLocation STANDARD = model("conveyor_hood");
-    private static final ModelResourceLocation EXTENDED = model("extended_lower");
-    private static final ModelResourceLocation DIAGONAL = model("conveyor_hood_diagonal_middle");
-    private static final ModelResourceLocation DIAGONAL_EXTENDED = model("conveyor_hood_diagonal_extended");
-    private final Panels panels;
-    private final List<List<BakedQuad>> diagonalVariants;
+    private static final List<String> MODELS = List.of(
+            "conveyor_hood", "extended_lower", "conveyor_hood_diagonal_middle", "conveyor_hood_diagonal_extended");
+    private final Map<HoodMaterial, Geometry> geometry;
     private final Direction downhill;
     private final boolean cased;
     private final boolean alongX;
 
-    private ConveyorHoodModel(BakedModel original, Panels panels, List<List<BakedQuad>> diagonalVariants, BlockState state) {
+    private ConveyorHoodModel(BakedModel original, Map<HoodMaterial, Geometry> geometry, BlockState state) {
         super(original);
-        this.panels = panels;
-        this.diagonalVariants = diagonalVariants;
-        downhill = diagonalVariants == null ? null : DiagonalHoodSpaces.downhill(state);
+        this.geometry = geometry;
+        downhill = DiagonalHoodSpaces.diagonal(state) ? DiagonalHoodSpaces.downhill(state) : null;
         cased = state.getValue(BeltBlock.CASING);
         alongX = BeltHoods.axis(state) == Direction.Axis.X;
     }
 
-    private static ModelResourceLocation model(String name) {
-        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("create_industrial_details", MODEL_DIRECTORY + name));
+    private static ModelResourceLocation model(HoodMaterial material, String name) {
+        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID,
+                "block/" + material.getSerializedName() + "/conveyor_hood/" + name));
     }
 
     static void register(ModelEvent.RegisterAdditional event) {
-        event.register(STANDARD);
-        event.register(EXTENDED);
-        event.register(DIAGONAL);
-        event.register(DIAGONAL_EXTENDED);
+        for (HoodMaterial material : HoodMaterial.values()) {
+            for (String name : MODELS) event.register(model(material, name));
+        }
     }
 
     static void wrapBelts(ModelEvent.ModifyBakingResult event) {
         var models = event.getModels();
+        var baked = new EnumMap<HoodMaterial, Geometry>(HoodMaterial.class);
+        for (HoodMaterial material : HoodMaterial.values()) {
+            baked.put(material, bakeGeometry(models, material));
+        }
+        var geometry = Map.copyOf(baked);
+        for (BlockState state : AllBlocks.BELT.get().getStateDefinition().getPossibleStates()) {
+            if (!BeltHoods.supported(state)) continue;
+            models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),
+                    (key, original) -> new ConveyorHoodModel(original, geometry, state));
+        }
+    }
+
+    private static Geometry bakeGeometry(Map<ModelResourceLocation, BakedModel> models, HoodMaterial material) {
         RandomSource random = RandomSource.create(0);
-        List<BakedQuad> standard = List.copyOf(Objects.requireNonNull(models.get(STANDARD)).getQuads(null, null, random));
-        List<BakedQuad> extended = List.copyOf(Objects.requireNonNull(models.get(EXTENDED)).getQuads(null, null, random));
+        List<BakedQuad> standard = List.copyOf(Objects.requireNonNull(models.get(model(material, "conveyor_hood")))
+                .getQuads(null, null, random));
+        List<BakedQuad> extended = List.copyOf(Objects.requireNonNull(models.get(model(material, "extended_lower")))
+                .getQuads(null, null, random));
         var panels = new Panels(standard, rotate(standard), extended, rotate(extended));
-        var diagonal = new java.util.EnumMap<Direction, List<List<BakedQuad>>>(Direction.class);
-        var shortPanels = Objects.requireNonNull(models.get(DIAGONAL)).getQuads(null, null, random);
-        var tallPanels = Objects.requireNonNull(models.get(DIAGONAL_EXTENDED)).getQuads(null, null, random);
+        var diagonal = new EnumMap<Direction, List<List<BakedQuad>>>(Direction.class);
+        var shortPanels = Objects.requireNonNull(models.get(model(material, "conveyor_hood_diagonal_middle")))
+                .getQuads(null, null, random);
+        var tallPanels = Objects.requireNonNull(models.get(model(material, "conveyor_hood_diagonal_extended")))
+                .getQuads(null, null, random);
         for (Direction downhill : Direction.Plane.HORIZONTAL) {
             var variants = new ArrayList<List<BakedQuad>>();
             for (int key = 0; key < 27; key++) {
@@ -84,12 +101,7 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
             }
             diagonal.put(downhill, List.copyOf(variants));
         }
-        for (BlockState state : AllBlocks.BELT.get().getStateDefinition().getPossibleStates()) {
-            if (!BeltHoods.supported(state)) continue;
-            models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),
-                    (key, original) -> new ConveyorHoodModel(original, panels,
-                            DiagonalHoodSpaces.diagonal(state) ? diagonal.get(DiagonalHoodSpaces.downhill(state)) : null, state));
-        }
+        return new Geometry(panels, Map.copyOf(diagonal));
     }
 
     private static boolean keepDiagonalFace(BakedQuad quad, int height, int lower, int upper) {
@@ -132,13 +144,16 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
         ModelData original = super.getModelData(level, pos, state, data);
-        int height = BeltHoods.height(level, pos);
+        if (!(level.getBlockEntity(pos) instanceof BeltHoodAccess hood)) return original;
+        int height = hood.cidHoodHeight();
         if (height == 0) return original;
+        var material = hood.cidHoodMaterial();
+        if (material == null) return original;
         if (downhill != null) {
             height += 3 * adjacentHeight(level, pos.relative(downhill).below());
             height += 9 * adjacentHeight(level, pos.relative(downhill.getOpposite()).above());
         }
-        return original.derive().with(HEIGHT, height).build();
+        return original.derive().with(HOOD, new HoodModelData(material, height)).build();
     }
 
     private int adjacentHeight(BlockAndTintGetter level, BlockPos pos) {
@@ -150,7 +165,7 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
         var base = cased ? super.getRenderTypes(state, random, data) : ChunkRenderTypeSet.none();
-        return data.has(HEIGHT) ? ChunkRenderTypeSet.union(base, SOLID) : base;
+        return data.has(HOOD) ? ChunkRenderTypeSet.union(base, SOLID) : base;
     }
 
     @Override
@@ -158,10 +173,12 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
         // Some of the native casing models return quads regardless of the layer passed to getQuads.
         boolean casingLayer = cased && (layer == null || super.getRenderTypes(state, random, data).contains(layer));
         var base = casingLayer ? super.getQuads(state, side, random, data, layer) : List.<BakedQuad>of();
-        Integer height = data.get(HEIGHT);
-        if (side != null || height == null || layer != null && layer != RenderType.solid()) return base;
-        var hood = diagonalVariants != null ? diagonalVariants.get(height)
-                : height == 1 ? (alongX ? panels.standardX : panels.standardZ)
+        var hoodData = data.get(HOOD);
+        if (side != null || hoodData == null || layer != null && layer != RenderType.solid()) return base;
+        var models = geometry.get(hoodData.material());
+        var panels = models.panels();
+        var hood = downhill != null ? models.diagonal().get(downhill).get(hoodData.variant())
+                : hoodData.variant() == 1 ? (alongX ? panels.standardX : panels.standardZ)
                 : (alongX ? panels.extendedX : panels.extendedZ);
         if (base.isEmpty()) return hood;
         var combined = new ArrayList<BakedQuad>(base.size() + hood.size());
@@ -172,4 +189,6 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
 
     private record Panels(List<BakedQuad> standardZ, List<BakedQuad> standardX,
                           List<BakedQuad> extendedZ, List<BakedQuad> extendedX) {}
+    private record Geometry(Panels panels, Map<Direction, List<List<BakedQuad>>> diagonal) {}
+    private record HoodModelData(HoodMaterial material, int variant) {}
 }

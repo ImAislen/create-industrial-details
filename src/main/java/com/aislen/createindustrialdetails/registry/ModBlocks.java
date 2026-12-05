@@ -167,6 +167,11 @@ public final class ModBlocks {
                     BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get())
             ));
 
+    public static final DeferredBlock<CorrugatedIndustrialSteelBlock> CORRUGATED_GALVANIZED_STEEL =
+            registerBlockWithItem("corrugated_galvanized_steel", () -> new CorrugatedIndustrialSteelBlock(
+                    BlockBehaviour.Properties.ofFullCopy(CORRUGATED_INDUSTRIAL_STEEL.get())
+            ));
+
     public static final DeferredBlock<Block> BLOCK_OF_PLATED_INDUSTRIAL_STEEL =
             registerBlockWithItem("block_of_plated_industrial_steel", () -> new Block(
                     BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get())

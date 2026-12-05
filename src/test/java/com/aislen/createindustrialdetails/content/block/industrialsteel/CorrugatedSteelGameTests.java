@@ -39,36 +39,49 @@ import static com.aislen.createindustrialdetails.content.block.industrialsteel.C
 public final class CorrugatedSteelGameTests {
     @GameTest(template = "empty")
     public static void corrugatedSteelColumnsAndHorizontalRuns(GameTestHelper helper) {
+        testRuns(helper, ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get(), ModBlocks.CORRUGATED_GALVANIZED_STEEL.get());
+    }
+
+    @GameTest(template = "empty")
+    public static void corrugatedGalvanizedSteelColumnsAndHorizontalRuns(GameTestHelper helper) {
+        testRuns(helper, ModBlocks.CORRUGATED_GALVANIZED_STEEL.get(), ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get());
+    }
+
+    private static void testRuns(GameTestHelper helper, CorrugatedIndustrialSteelBlock block,
+                                 CorrugatedIndustrialSteelBlock otherMaterial) {
         var level = helper.getLevel();
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var center = helper.absolutePos(new BlockPos(2, 3, 2));
-        var block = ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get();
+        helper.assertTrue(block.getStateDefinition().getPossibleStates().size() == 12,
+                "Corrugated steel stores only six orientations and two reinforcement states");
         for (Direction facing : new Direction[]{Direction.UP, Direction.NORTH, Direction.EAST}) {
             var start = center.relative(facing.getOpposite());
             var rear = start.relative(facing.getOpposite());
             level.setBlockAndUpdate(rear, Blocks.STONE.defaultBlockState());
-            place(helper, player, rear, facing);
-            assertSteel(helper, start, facing, false);
+            place(helper, player, block, rear, facing);
+            assertSteel(helper, block, start, facing, false);
             for (int offset = 1; offset <= 3; offset++) {
-                place(helper, player, start.relative(facing, offset - 1), facing);
-                assertSteel(helper, start.relative(facing, offset), facing, true);
+                place(helper, player, block, start.relative(facing, offset - 1), facing);
+                assertSteel(helper, block, start.relative(facing, offset), facing, true);
             }
             // Extend at the reinforced end by placing against the rear face.
             level.removeBlock(rear, false);
-            place(helper, player, start, facing.getOpposite());
-            assertSteel(helper, start, facing, true);
-            assertSteel(helper, rear, facing, false);
+            place(helper, player, block, start, facing.getOpposite());
+            assertSteel(helper, block, start, facing, true);
+            assertSteel(helper, block, rear, facing, false);
             var other = facing.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP;
             level.setBlockAndUpdate(rear, block.defaultBlockState().setValue(FACING, other));
-            assertSteel(helper, start, facing, false);
+            assertSteel(helper, block, start, facing, false);
             level.setBlockAndUpdate(rear, block.defaultBlockState().setValue(FACING, facing));
-            assertSteel(helper, start, facing, true);
+            assertSteel(helper, block, start, facing, true);
             level.removeBlock(rear, false);
-            assertSteel(helper, start, facing, false);
+            assertSteel(helper, block, start, facing, false);
+            level.setBlockAndUpdate(rear, otherMaterial.defaultBlockState().setValue(FACING, facing));
+            assertSteel(helper, block, start, facing, false);
             level.setBlockAndUpdate(rear, ModBlocks.BLOCK_OF_INDUSTRIAL_STEEL.get().defaultBlockState());
-            assertSteel(helper, start, facing, false);
+            assertSteel(helper, block, start, facing, false);
             level.setBlockAndUpdate(start.relative(other), block.defaultBlockState().setValue(FACING, facing));
-            assertSteel(helper, start, facing, false);
+            assertSteel(helper, block, start, facing, false);
             level.removeBlock(start.relative(other), false);
             level.removeBlock(rear, false);
             for (int offset = 0; offset <= 3; offset++) level.removeBlock(start.relative(facing, offset), false);
@@ -127,16 +140,18 @@ public final class CorrugatedSteelGameTests {
         helper.succeed();
     }
 
-    private static void place(GameTestHelper helper, Player player, BlockPos support, Direction direction) {
-        var stack = new ItemStack(ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get());
+    private static void place(GameTestHelper helper, Player player, CorrugatedIndustrialSteelBlock block,
+                              BlockPos support, Direction direction) {
+        var stack = new ItemStack(block);
         var placement = new BlockPlaceContext(context(player, stack, support, direction));
         helper.assertTrue(((BlockItem) stack.getItem()).place(placement).consumesAction(), "The native BlockItem places corrugated steel");
     }
 
-    private static void assertSteel(GameTestHelper helper, BlockPos pos, Direction facing, boolean continuous) {
+    private static void assertSteel(GameTestHelper helper, CorrugatedIndustrialSteelBlock block,
+                                    BlockPos pos, Direction facing, boolean continuous) {
         var level = helper.getLevel();
         BlockState state = level.getBlockState(pos);
-        helper.assertTrue(state.is(ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get()) && state.getValue(FACING) == facing
+        helper.assertTrue(state.is(block) && state.getValue(FACING) == facing
                         && state.getValue(CONTINUOUS) == continuous && !state.hasBlockEntity()
                         && state.getShape(level, pos).bounds().equals(Shapes.block().bounds())
                         && state.getCollisionShape(level, pos).bounds().equals(Shapes.block().bounds()),

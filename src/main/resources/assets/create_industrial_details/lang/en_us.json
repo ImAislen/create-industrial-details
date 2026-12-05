@@ -1,5 +1,6 @@
 {
   "item.create_industrial_details.industrial_steel_conveyor_hood": "Industrial Steel Conveyor Hood",
+  "item.create_industrial_details.galvanized_steel_conveyor_hood": "Galvanized Steel Conveyor Hood",
   "block.create_industrial_details.conveyor_hood_extension": "Industrial Steel Conveyor Hood",
   "key.create_industrial_details.variant_menu": "Variant Menu",
   "key.categories.create_industrial_details": "Create: Industrial Details",
@@ -193,6 +194,7 @@
   "block.create_industrial_details.galvanized_steel_block": "Block of Galvanized Steel",
   "block.create_industrial_details.smooth_galvanized_steel_block": "Block of Smooth Galvanized Steel",
   "block.create_industrial_details.corrugated_industrial_steel": "Corrugated Industrial Steel",
+  "block.create_industrial_details.corrugated_galvanized_steel": "Block of Corrugated Galvanized Steel",
   "block.create_industrial_details.block_of_plated_industrial_steel": "Block of Plated Industrial Steel",
   "create_industrial_details.cable_network.title": "Cable Network",
   "create_industrial_details.cable_network.pending": "Unavailable or rebuilding",

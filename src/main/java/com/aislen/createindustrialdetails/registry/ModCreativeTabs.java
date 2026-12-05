@@ -56,6 +56,7 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get());
         output.accept(ModBlocks.GALVANIZED_STEEL_BLOCK.get());
         output.accept(ModBlocks.SMOOTH_GALVANIZED_STEEL_BLOCK.get());
+        output.accept(ModBlocks.CORRUGATED_GALVANIZED_STEEL.get());
         output.accept(ModBlocks.MOORING_BOLLARD.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_PANEL.get());
         output.accept(ModBlocks.COPYCAT_DIAGONAL_BYTE.get());
@@ -75,6 +76,7 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.CONTROL_BOX.get());
         output.accept(ModBlocks.CONTROL_CONSOLE.get());
         output.accept(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get());
+        output.accept(ModItems.GALVANIZED_STEEL_CONVEYOR_HOOD.get());
         output.accept(ModItems.TOGGLE_SWITCH.get());
         output.accept(ModItems.PUSH_BUTTON.get());
         output.accept(ModItems.RED_CONTROL_CABLE.get());

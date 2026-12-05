@@ -41,6 +41,15 @@ import java.util.UUID;
 public final class ConveyorHoodGameTests {
     @GameTest(template = "empty")
     public static void conveyorHoodAndNativeCasings(GameTestHelper helper) {
+        testNativeCasings(helper, HoodMaterial.INDUSTRIAL_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void galvanizedHoodAndNativeCasings(GameTestHelper helper) {
+        testNativeCasings(helper, HoodMaterial.GALVANIZED_STEEL);
+    }
+
+    private static void testNativeCasings(GameTestHelper helper, HoodMaterial material) {
         var level = helper.getLevel();
         var player = new HoodPlayer(helper, GameType.SURVIVAL);
         BlockPos middle = helper.absolutePos(new BlockPos(2, 3, 2));
@@ -52,7 +61,7 @@ public final class ConveyorHoodGameTests {
             var brass = AllBlocks.BRASS_CASING.asStack();
             helper.assertTrue(player.click(andesite, side(start, facing)).consumesAction(), "Native andesite casing installs first");
             helper.assertTrue(player.click(brass, side(end, facing)).consumesAction(), "Native brass casing installs first");
-            var hoods = new ItemStack(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get(), 3);
+            var hoods = new ItemStack(material.item(), 3);
             for (BlockPos pos : new BlockPos[]{start, middle, end}) {
                 helper.assertTrue(player.click(hoods, side(pos, facing)).consumesAction()
                         && BeltHoods.height(level, pos) == 1, "A horizontal belt segment accepts a hood");
@@ -77,14 +86,27 @@ public final class ConveyorHoodGameTests {
 
     @GameTest(template = "empty")
     public static void conveyorHoodExtensionLifecycle(GameTestHelper helper) {
+        testExtensionLifecycle(helper, HoodMaterial.INDUSTRIAL_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void galvanizedHoodExtensionLifecycle(GameTestHelper helper) {
+        testExtensionLifecycle(helper, HoodMaterial.GALVANIZED_STEEL);
+    }
+
+    private static void testExtensionLifecycle(GameTestHelper helper, HoodMaterial material) {
         var level = helper.getLevel();
         var player = new HoodPlayer(helper, GameType.SURVIVAL);
         var middle = helper.absolutePos(new BlockPos(2, 3, 2));
         setup(helper, middle.west(), Direction.EAST, BeltPart.PULLEY);
-        var hoods = new ItemStack(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get(), 3);
+        var hoods = new ItemStack(material.item(), 3);
         var middleHit = side(middle, Direction.EAST);
         helper.assertTrue(player.click(AllBlocks.BRASS_CASING.asStack(), middleHit).consumesAction(), "A pulley may use native brass casing");
         helper.assertTrue(player.click(hoods, middleHit).consumesAction(), "Install the standard hood");
+        var other = material == HoodMaterial.INDUSTRIAL_STEEL ? HoodMaterial.GALVANIZED_STEEL : HoodMaterial.INDUSTRIAL_STEEL;
+        var otherHood = new ItemStack(other.item());
+        helper.assertTrue(player.click(otherHood, middleHit) == InteractionResult.FAIL && otherHood.getCount() == 1,
+                "A segment can be extended only with its original hood material");
         level.setBlockAndUpdate(middle.above(), Blocks.STONE.defaultBlockState());
         helper.assertTrue(player.click(hoods, middleHit) == InteractionResult.FAIL && hoods.getCount() == 2,
                 "An obstruction rejects the extension without consuming an item");
@@ -95,7 +117,8 @@ public final class ConveyorHoodGameTests {
         var upper = middle.above();
         var extension = level.getBlockState(upper);
         helper.assertTrue(extension.is(ModBlocks.CONVEYOR_HOOD_EXTENSION.get())
-                && extension.getValue(BlockStateProperties.HORIZONTAL_AXIS) == Direction.Axis.X, "The upper block reserves the correct axis");
+                && extension.getValue(BlockStateProperties.HORIZONTAL_AXIS) == Direction.Axis.X
+                && extension.getValue(HoodExtensionBlock.MATERIAL) == material, "The upper block stores the matching axis and finish");
         var shape = extension.getCollisionShape(level, upper, CollisionContext.empty());
         helper.assertTrue(shape.bounds().maxY == 1 && shape.toAabbs().stream().noneMatch(box -> box.contains(.5, .5, .5)),
                 "The upper block has a roof and walls around a hollow interior");
@@ -103,19 +126,19 @@ public final class ConveyorHoodGameTests {
         var loaded = BlockEntity.loadStatic(middle, level.getBlockState(middle),
                 nativeBelt.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
         helper.assertTrue(loaded instanceof BeltHoodAccess hood && hood.cidHoodHeight() == 2
-                && hood.cidHoodMaterial() == HoodMaterial.INDUSTRIAL_STEEL
+                && hood.cidHoodMaterial() == material
                 && ((BeltBlockEntity) loaded).casing == BeltBlockEntity.CasingType.BRASS,
                 "Native NBT persists the independent hood and casing");
         helper.assertTrue(!BlockMovementChecks.isMovementAllowed(level.getBlockState(middle), level, middle)
                         && !BlockMovementChecks.isMovementAllowed(extension, level, upper), "Contraptions reject either half");
         player.setShiftKeyDown(true);
-        int before = player.getInventory().countItem(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get()) - hoods.getCount();
+        int before = player.getInventory().countItem(material.item()) - hoods.getCount();
         helper.assertTrue(player.click(AllItems.WRENCH.asStack(), top(upper)).consumesAction()
                 && level.isEmptyBlock(upper) && BeltHoods.height(level, middle) == 1, "Wrenching the upper roof removes one level");
         helper.assertTrue(player.click(AllItems.WRENCH.asStack(), top(middle)).consumesAction()
                 && BeltHoods.height(level, middle) == 0 && belt(helper, middle).casing == BeltBlockEntity.CasingType.BRASS,
                 "Wrenching the lower roof removes only the standard hood");
-        helper.assertTrue(player.getInventory().countItem(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get()) == before + 2,
+        helper.assertTrue(player.getInventory().countItem(material.item()) == before + 2,
                 "Survival recovers both levels exactly once");
         helper.succeed();
     }
@@ -189,6 +212,15 @@ public final class ConveyorHoodGameTests {
 
     @GameTest(template = "empty")
     public static void diagonalHoodFitsBothAxesAndSlopes(GameTestHelper helper) {
+        testDiagonalHood(helper, HoodMaterial.INDUSTRIAL_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void galvanizedDiagonalHoodFitsBothAxesAndSlopes(GameTestHelper helper) {
+        testDiagonalHood(helper, HoodMaterial.GALVANIZED_STEEL);
+    }
+
+    private static void testDiagonalHood(GameTestHelper helper, HoodMaterial material) {
         var level = helper.getLevel();
         var player = new HoodPlayer(helper, GameType.SURVIVAL);
         var first = helper.absolutePos(new BlockPos(2, 4, 2));
@@ -206,7 +238,7 @@ public final class ConveyorHoodGameTests {
                 level.setBlockAndUpdate(end, state.setValue(BeltBlock.PART, BeltPart.END));
                 BeltBlock.initBelt(level, start);
 
-                var items = new ItemStack(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get(), 5);
+                var items = new ItemStack(material.item(), 5);
                 helper.assertTrue(player.click(items, side(start, axis)) == InteractionResult.FAIL
                         && player.click(items, side(end, axis)) == InteractionResult.FAIL && items.getCount() == 5,
                         "Both diagonal endpoints reject the item");
@@ -234,6 +266,7 @@ public final class ConveyorHoodGameTests {
                 var loaded = BlockEntity.loadStatic(first, fixture.getBlockState(),
                         fixture.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
                 helper.assertTrue(loaded instanceof BeltHoodAccess saved && saved.cidHoodHeight() == 2
+                        && saved.cidHoodMaterial() == material
                         && ((BeltBlockEntity) loaded).casing == BeltBlockEntity.CasingType.ANDESITE, "Diagonal hood and casing serialize independently");
 
                 var marker = first.relative(downhill).above();
@@ -245,20 +278,20 @@ public final class ConveyorHoodGameTests {
                         == com.simibubi.create.content.kinetics.belt.BeltShapes.getShape(level.getBlockState(first)),
                         "The diagonal hood adds neither collision nor a selection outline");
                 player.setShiftKeyDown(true);
-                int before = player.getInventory().countItem(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get()) - 1;
+                int before = player.getInventory().countItem(material.item()) - 1;
                 helper.assertTrue(player.click(AllItems.WRENCH.asStack(), top(first)).consumesAction()
                         && BeltHoods.height(level, first) == 1 && BeltHoods.height(level, second) == 2
-                        && player.getInventory().countItem(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get()) == before + 1,
+                        && player.getInventory().countItem(material.item()) == before + 1,
                         "Shift-wrenching the belt top recovers one item and preserves the adjacent attachment");
                 player.setShiftKeyDown(false);
                 var drops = new AABB(first).inflate(4);
-                int droppedBefore = droppedHoods(helper, drops);
+                int droppedBefore = droppedHoods(helper, drops, material);
                 level.setBlockAndUpdate(first, level.getBlockState(first).setValue(BeltBlock.PART, BeltPart.START));
                 helper.assertTrue(BeltHoods.height(level, first) == 0 && BeltHoods.height(level, second) == 2,
                         "Changing a middle to an endpoint removes only its own hood");
 
                 level.destroyBlock(second, true);
-                helper.assertTrue(droppedHoods(helper, drops) == droppedBefore + 3,
+                helper.assertTrue(droppedHoods(helper, drops, material) == droppedBefore + 3,
                         "Changing the segment type and destroying the neighbouring belt recover all installed hoods");
                 for (var position : new BlockPos[]{start, first, second, end}) level.removeBlock(position, false);
                 helper.assertTrue(BlockPos.betweenClosedStream(first.offset(-2, 0, -2), first.offset(2, 3, 2))
@@ -269,9 +302,9 @@ public final class ConveyorHoodGameTests {
         helper.succeed();
     }
 
-    private static int droppedHoods(GameTestHelper helper, AABB bounds) {
+    private static int droppedHoods(GameTestHelper helper, AABB bounds, HoodMaterial material) {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, bounds).stream().map(ItemEntity::getItem)
-                .filter(item -> item.is(ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD.get())).mapToInt(ItemStack::getCount).sum();
+                .filter(item -> item.is(material.item())).mapToInt(ItemStack::getCount).sum();
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
