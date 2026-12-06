@@ -1,20 +1,23 @@
 package com.aislen.createindustrialdetails.content.block.industrialsteel.panel;
 
-import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.content.decoration.bracket.BracketBlock;
-import com.simibubi.create.content.decoration.bracket.BracketBlock.BracketType;
 import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public final class IndustrialSteelPanelShaftPenetrationBlock extends BracketBlock {
 
-    public IndustrialSteelPanelShaftPenetrationBlock(Properties properties) {
+    private final Supplier<? extends Block> panel;
+
+    public IndustrialSteelPanelShaftPenetrationBlock(Properties properties, Supplier<? extends Block> panel) {
         super(properties);
+        this.panel = panel;
     }
 
     @Override
@@ -43,6 +46,6 @@ public final class IndustrialSteelPanelShaftPenetrationBlock extends BracketBloc
 
     @Override
     public Item asItem() {
-        return ModBlocks.INDUSTRIAL_STEEL_PANEL.get().asItem();
+        return panel.get().asItem();
     }
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "create_industrial_details:block/galvanized_steel/weathered/smooth/weathered_smooth_galvanized_steel_block_90"
+  }
+}

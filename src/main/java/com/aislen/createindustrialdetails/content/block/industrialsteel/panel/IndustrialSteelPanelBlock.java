@@ -5,7 +5,6 @@ import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
-import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.decoration.bracket.BracketBlock;
 import com.simibubi.create.content.decoration.bracket.BracketBlock.BracketType;
@@ -36,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public final class IndustrialSteelPanelBlock extends Block {
 
@@ -70,9 +70,11 @@ public final class IndustrialSteelPanelBlock extends Block {
     private static final int INNER_BOTTOM_RIGHT_BIT = 8;
 
     private static final VoxelShape[][][] SHAPES = buildShapeCache();
+    private final Supplier<IndustrialSteelPanelShaftPenetrationBlock> penetration;
 
-    public IndustrialSteelPanelBlock(Properties properties) {
+    public IndustrialSteelPanelBlock(Properties properties, Supplier<IndustrialSteelPanelShaftPenetrationBlock> penetration) {
         super(properties);
+        this.penetration = penetration;
 
         registerDefaultState(
             stateDefinition.any()
@@ -86,6 +88,10 @@ public final class IndustrialSteelPanelBlock extends Block {
                 .setValue(INNER_BOTTOM_LEFT, false)
                 .setValue(INNER_BOTTOM_RIGHT, false)
         );
+    }
+
+    public IndustrialSteelPanelShaftPenetrationBlock penetration() {
+        return penetration.get();
     }
 
     @Override
@@ -205,8 +211,7 @@ public final class IndustrialSteelPanelBlock extends Block {
         }
 
         BlockState penetration =
-            ModBlocks.INDUSTRIAL_STEEL_PANEL_SHAFT_PENETRATION
-                .get()
+            penetration()
                 .defaultBlockState()
                 .setValue(BracketBlock.FACING, panelFacing)
                 .setValue(BracketBlock.TYPE, BracketType.SHAFT)

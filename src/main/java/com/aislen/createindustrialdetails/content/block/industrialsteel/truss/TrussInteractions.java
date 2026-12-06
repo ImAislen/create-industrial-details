@@ -1,7 +1,6 @@
 package com.aislen.createindustrialdetails.content.block.industrialsteel.truss;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
-import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.decoration.bracket.BracketedBlockEntityBehaviour;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
@@ -45,14 +44,15 @@ public final class TrussInteractions {
     public static void insert(PlayerInteractEvent.RightClickBlock event) {
         if (event.getUseBlock() == TriState.FALSE || event.getUseItem() == TriState.FALSE) return;
         var state = event.getLevel().getBlockState(event.getPos());
-        if (!TrussHousing.isTruss(state)) return;
+        if (!(state.getBlock() instanceof TrussHousing truss)) return;
         var utility = Utility.fromItem(event.getItemStack());
         if (utility == null) return;
 
         var context = new UseOnContext(event.getEntity(), event.getHand(), event.getHitVec());
         // An occupied housing allows ordinary adjacent placement, but is never replaced by a second utility.
         if (state.hasProperty(AXIS)) return;
-        var installed = TrussHousing.copyFrame(state, utility.encased().setValue(AXIS, context.getClickedFace().getAxis()));
+        var installed = TrussHousing.copyFrame(state,
+                utility.encased(truss.material()).setValue(AXIS, context.getClickedFace().getAxis()));
         event.setCancellationResult(place(installed, utility.nativeState(), context, false));
         event.setCanceled(true);
     }
@@ -98,7 +98,9 @@ public final class TrussInteractions {
         if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         var pos = context.getClickedPos();
         if (!mayReplace(state, context, level)) return InteractionResult.FAIL;
-        var replacement = state.is(ModBlocks.TRUSS_GLASS_PIPE.get()) ? Utility.PIPE.encased() : Utility.GLASS.encased();
+        var material = ((TrussHousing) state.getBlock()).material();
+        var utility = state.is(material.glassPipe()) ? Utility.PIPE : Utility.GLASS;
+        var replacement = utility.encased(material);
         replacement = TrussHousing.copyFrame(state, replacement.setValue(AXIS, state.getValue(AXIS)));
         FluidTransportBehaviour.cacheFlows(level, pos);
         boolean changed = level.setBlockAndUpdate(pos, replacement);
@@ -112,7 +114,8 @@ public final class TrussInteractions {
         if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         var pos = context.getClickedPos();
         if (!mayReplace(state, context, level)) return InteractionResult.FAIL;
-        var empty = TrussHousing.copyFrame(state, ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get().defaultBlockState());
+        var material = ((TrussHousing) state.getBlock()).material();
+        var empty = TrussHousing.copyFrame(state, material.frame().defaultBlockState());
         if (!level.setBlockAndUpdate(pos, empty)) return InteractionResult.FAIL;
         var player = context.getPlayer();
         if (player != null && !player.isCreative()) {
@@ -172,11 +175,11 @@ public final class TrussInteractions {
             return AllBlocks.SHAFT.has(state) ? SHAFT : null;
         }
 
-        BlockState encased() {
+        BlockState encased(TrussMaterial material) {
             return switch (this) {
-                case PIPE -> ModBlocks.TRUSS_PIPE.get().defaultBlockState();
-                case GLASS -> ModBlocks.TRUSS_GLASS_PIPE.get().defaultBlockState();
-                case SHAFT -> ModBlocks.TRUSS_SHAFT.get().defaultBlockState();
+                case PIPE -> material.pipe().defaultBlockState();
+                case GLASS -> material.glassPipe().defaultBlockState();
+                case SHAFT -> material.shaft().defaultBlockState();
             };
         }
 
@@ -201,7 +204,8 @@ public final class TrussInteractions {
             if (utility == null) return super.useOn(context);
             var axis = utility == Utility.PIPE ? FluidPropagator.getStraightPipeAxis(state) : state.getValue(AXIS);
             if (axis == null) return InteractionResult.FAIL;
-            var encased = utility.encased().setValue(AXIS, axis).setValue(WATERLOGGED, state.getValue(WATERLOGGED));
+            var material = ((TrussHousing) getBlock()).material();
+            var encased = utility.encased(material).setValue(AXIS, axis).setValue(WATERLOGGED, state.getValue(WATERLOGGED));
             if (utility == Utility.GLASS) encased = encased.setValue(GlassFluidPipeBlock.ALT, state.getValue(GlassFluidPipeBlock.ALT));
             return TrussInteractions.place(encased, encased, context, true);
         }

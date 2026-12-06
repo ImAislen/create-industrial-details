@@ -1,0 +1,7 @@
+{
+  "parent": "create_industrial_details:block/industrial_steel/industrial_steel_panel/industrial_steel_panel",
+  "textures": {
+    "0": "create_industrial_details:block/galvanized_steel/galvanized_steel_panel",
+    "particle": "#0"
+  }
+}

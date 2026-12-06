@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "create_industrial_details:block/galvanized_steel/weathered/tread/weathered_galvanized_tread_plate_180"
+  }
+}

@@ -1,6 +1,7 @@
 package com.aislen.createindustrialdetails.client.variant;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
+import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlockItem;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketBlockItem;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketStyle;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
@@ -27,6 +28,12 @@ public final class VariantItemModels {
                 ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "small_steel_wall_bracket_straight"),
                 (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
                         SmallSteelWallBracketBlockItem.style(stack) == SmallSteelWallBracketStyle.STRAIGHT ? 1.0F : 0.0F);
+            var paintedSteelConnected = ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "painted_steel_connected");
+            for (var entry : ModBlocks.PAINTED_STEELS.values()) {
+                ItemProperties.register(entry.asItem(), paintedSteelConnected,
+                        (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
+                                PaintedSteelBlockItem.isConnected(stack) ? 1.0F : 0.0F);
+            }
             ItemProperties.register(ModItems.PUSH_BUTTON.get(),
                     ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "push_button_dyed"),
                     (ClampedItemPropertyFunction) (stack, level, entity, seed) ->

@@ -18,10 +18,17 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 
 public final class IndustrialSteelTrussBlock extends Block implements TrussHousing {
     private static final Direction[] FACES = Direction.values();
+    private final TrussMaterial material;
 
-    public IndustrialSteelTrussBlock(Properties properties) {
+    public IndustrialSteelTrussBlock(Properties properties, TrussMaterial material) {
         super(properties);
+        this.material = material;
         registerDefaultState(TrussHousing.defaults(defaultBlockState()));
+    }
+
+    @Override
+    public TrussMaterial material() {
+        return material;
     }
 
     @Override

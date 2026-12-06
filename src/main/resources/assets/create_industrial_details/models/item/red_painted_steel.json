@@ -1,0 +1,9 @@
+{
+  "parent": "create_industrial_details:block/painted_steel/red/red_painted_steel",
+  "overrides": [
+    {
+      "predicate": { "create_industrial_details:painted_steel_connected": 1 },
+      "model": "create_industrial_details:item/red_painted_steel_connected"
+    }
+  ]
+}

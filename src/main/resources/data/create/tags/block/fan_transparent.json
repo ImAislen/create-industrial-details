@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "create_industrial_details:industrial_steel_grate"
+    "create_industrial_details:industrial_steel_grate",
+    "create_industrial_details:galvanized_steel_grate"
   ]
 }

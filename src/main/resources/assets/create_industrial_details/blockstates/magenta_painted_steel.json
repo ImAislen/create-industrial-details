@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "connected=false": {
+      "model": "create_industrial_details:block/painted_steel/magenta/magenta_painted_steel"
+    },
+    "connected=true": {
+      "model": "create_industrial_details:block/painted_steel/magenta/magenta_painted_steel"
+    }
+  }
+}

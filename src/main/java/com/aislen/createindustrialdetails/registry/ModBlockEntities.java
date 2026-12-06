@@ -66,13 +66,13 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrussPipeBlockEntity>> TRUSS_PIPE =
             BLOCK_ENTITY_TYPES.register("industrial_steel_truss_pipe", () -> BlockEntityType.Builder.of(
-                    ModBlockEntities::newTrussPipe, ModBlocks.TRUSS_PIPE.get()).build(null));
+                    ModBlockEntities::newTrussPipe, ModBlocks.TRUSS_PIPE.get(), ModBlocks.GALVANIZED_TRUSS_PIPE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrussPipeBlockEntity>> TRUSS_GLASS_PIPE =
             BLOCK_ENTITY_TYPES.register("industrial_steel_truss_glass_pipe", () -> BlockEntityType.Builder.of(
-                    ModBlockEntities::newTrussGlassPipe, ModBlocks.TRUSS_GLASS_PIPE.get()).build(null));
+                    ModBlockEntities::newTrussGlassPipe, ModBlocks.TRUSS_GLASS_PIPE.get(), ModBlocks.GALVANIZED_TRUSS_GLASS_PIPE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KineticBlockEntity>> TRUSS_SHAFT =
             BLOCK_ENTITY_TYPES.register("industrial_steel_truss_shaft", () -> BlockEntityType.Builder.of(
-                    ModBlockEntities::newTrussShaft, ModBlocks.TRUSS_SHAFT.get()).build(null));
+                    ModBlockEntities::newTrussShaft, ModBlocks.TRUSS_SHAFT.get(), ModBlocks.GALVANIZED_TRUSS_SHAFT.get()).build(null));
 
     private static TrussPipeBlockEntity newTrussPipe(BlockPos pos, BlockState state) {
         return new TrussPipeBlockEntity(TRUSS_PIPE.get(), pos, state);

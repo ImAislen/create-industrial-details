@@ -1,0 +1,6 @@
+{
+  "parent": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270",
+  "textures": {
+    "0": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270_continuous"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:survives_explosion" }],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create_industrial_details:cyan_painted_steel",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": { "create_industrial_details:item_variant": "connected" },
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "create_industrial_details:cyan_painted_steel",
+                  "properties": { "connected": "true" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

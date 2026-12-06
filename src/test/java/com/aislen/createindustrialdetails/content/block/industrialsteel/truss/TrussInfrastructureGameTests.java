@@ -2,7 +2,6 @@ package com.aislen.createindustrialdetails.content.block.industrialsteel.truss;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.trench.ServiceTrenchPipeFlanges;
-import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.fluids.FluidPropagator;
@@ -45,10 +44,20 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 public final class TrussInfrastructureGameTests {
     @GameTest(template = "empty")
     public static void trussWaterBucketsInsertionAndExtraction(GameTestHelper helper) {
+        waterBucketsInsertionAndExtraction(helper, TrussMaterial.INDUSTRIAL_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void galvanizedTrussWaterBucketsInsertionAndExtraction(GameTestHelper helper) {
+        waterBucketsInsertionAndExtraction(helper, TrussMaterial.GALVANIZED_STEEL);
+    }
+
+    private static void waterBucketsInsertionAndExtraction(GameTestHelper helper, TrussMaterial material) {
         var level = helper.getLevel();
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var truss = ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get();
+        var truss = (IndustrialSteelTrussBlock) material.frame();
+        helper.assertTrue(truss.getStateDefinition().getPossibleStates().size() == 128, "The frame only stores braces and water");
         level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
         helper.assertTrue(use(player, new ItemStack(truss), hit(pos.below(), Direction.UP)).consumesAction(),
@@ -69,7 +78,7 @@ public final class TrussInfrastructureGameTests {
                 helper.assertTrue(insert(player, utility, hit(pos, axisEnd)).consumesAction() && utility.isEmpty(),
                         "Insertion consumes one utility along " + axisEnd.getAxis());
                 var installed = level.getBlockState(pos);
-                helper.assertTrue(installed.is(shaft ? ModBlocks.TRUSS_SHAFT.get() : ModBlocks.TRUSS_PIPE.get())
+                helper.assertTrue(installed.is(shaft ? material.shaft() : material.pipe())
                                 && installed.getValue(AXIS) == axisEnd.getAxis() && installed.getValue(WATERLOGGED),
                         "Insertion preserves the water and sets the clicked axis");
                 helper.assertTrue(manualBraces(installed) == savedBraces && visibleBraces(savedBraces, 0, infrastructureFaces(installed))
@@ -86,6 +95,11 @@ public final class TrussInfrastructureGameTests {
                 helper.assertTrue((connectedFaces(level, pos) & faceBit(axisEnd)) != 0
                         && (connectedFaces(level, pos.relative(axisEnd)) & faceBit(axisEnd.getOpposite())) != 0,
                         "Dry empty and wet occupied frames connect reciprocally");
+                level.setBlockAndUpdate(pos.relative(axisEnd), (material == TrussMaterial.GALVANIZED_STEEL
+                        ? TrussMaterial.INDUSTRIAL_STEEL : TrussMaterial.GALVANIZED_STEEL).frame().defaultBlockState());
+                helper.assertTrue((connectedFaces(level, pos) & faceBit(axisEnd)) != 0
+                        && (connectedFaces(level, pos.relative(axisEnd)) & faceBit(axisEnd.getOpposite())) != 0,
+                        "The two finishes connect reciprocally");
                 level.removeBlock(pos.relative(axisEnd), false);
 
                 var returned = shaft ? AllBlocks.SHAFT.asItem() : AllBlocks.FLUID_PIPE.asItem();
@@ -102,13 +116,22 @@ public final class TrussInfrastructureGameTests {
 
     @GameTest(template = "empty")
     public static void trussEncasesNativePipesShaftsAndGlass(GameTestHelper helper) {
+        encasesNativePipesShaftsAndGlass(helper, TrussMaterial.INDUSTRIAL_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void galvanizedTrussEncasesNativePipesShaftsAndGlass(GameTestHelper helper) {
+        encasesNativePipesShaftsAndGlass(helper, TrussMaterial.GALVANIZED_STEEL);
+    }
+
+    private static void encasesNativePipesShaftsAndGlass(GameTestHelper helper, TrussMaterial material) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 2, 2));
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        var truss = ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get();
-        helper.assertTrue(ModBlocks.TRUSS_PIPE.get().getStateDefinition().getPossibleStates().size() == 384
-                && ModBlocks.TRUSS_GLASS_PIPE.get().getStateDefinition().getPossibleStates().size() == 768
-                && ModBlocks.TRUSS_SHAFT.get().getStateDefinition().getPossibleStates().size() == 384,
+        var truss = material.frame();
+        helper.assertTrue(material.pipe().getStateDefinition().getPossibleStates().size() == 384
+                && material.glassPipe().getStateDefinition().getPossibleStates().size() == 768
+                && material.shaft().getStateDefinition().getPossibleStates().size() == 384,
                 "Occupied hosts only add the native axis and the glass variant property");
         for (Direction.Axis axis : Direction.Axis.values()) {
             for (var source : new BlockState[]{AllBlocks.FLUID_PIPE.get().getAxisState(axis),
@@ -121,7 +144,7 @@ public final class TrussInfrastructureGameTests {
                 var encased = level.getBlockState(pos);
                 boolean glass = AllBlocks.GLASS_FLUID_PIPE.has(source);
                 boolean shaft = AllBlocks.SHAFT.has(source);
-                helper.assertTrue(encased.is(shaft ? ModBlocks.TRUSS_SHAFT.get() : glass ? ModBlocks.TRUSS_GLASS_PIPE.get() : ModBlocks.TRUSS_PIPE.get())
+                helper.assertTrue(encased.is(shaft ? material.shaft() : glass ? material.glassPipe() : material.pipe())
                                 && encased.getValue(AXIS) == axis && encased.getValue(WATERLOGGED) && manualBraces(encased) == ALL_FACES
                                 && (!glass || encased.getValue(GlassFluidPipeBlock.ALT)),
                         "Existing infrastructure type, orientation, waterlogging and glass variant are preserved");
@@ -155,16 +178,25 @@ public final class TrussInfrastructureGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void trussShaftsCarryKinetics(GameTestHelper helper) {
+        shaftsCarryKinetics(helper, TrussMaterial.INDUSTRIAL_STEEL, TrussMaterial.INDUSTRIAL_STEEL);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void galvanizedTrussShaftsCarryKinetics(GameTestHelper helper) {
+        shaftsCarryKinetics(helper, TrussMaterial.GALVANIZED_STEEL, TrussMaterial.INDUSTRIAL_STEEL);
+    }
+
+    private static void shaftsCarryKinetics(GameTestHelper helper, TrussMaterial first, TrussMaterial second) {
         var level = helper.getLevel();
         var pos = helper.absolutePos(new BlockPos(2, 2, 2));
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var shaft = AllBlocks.SHAFT.getDefaultState().setValue(AXIS, Direction.Axis.X);
         level.setBlockAndUpdate(pos.west(), AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(FACING, Direction.EAST));
         level.setBlockAndUpdate(pos, shaft);
-        level.setBlockAndUpdate(pos.east(), ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get().defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), second.frame().defaultBlockState());
         level.setBlockAndUpdate(pos.east(2), shaft);
         helper.startSequence().thenExecute(() -> {
-            helper.assertTrue(use(player, ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.toStack(), hit(pos, Direction.UP)).consumesAction(),
+            helper.assertTrue(use(player, new ItemStack(first.frame()), hit(pos, Direction.UP)).consumesAction(),
                     "Encasing the driven ordinary shaft succeeds");
             helper.assertTrue(insert(player, AllBlocks.SHAFT.asStack(), hit(pos.east(), Direction.EAST)).consumesAction(),
                     "The adjacent truss receives a shaft");
@@ -180,15 +212,25 @@ public final class TrussInfrastructureGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void trussPipesPumpLavaThroughWater(GameTestHelper helper) {
-        pumping(helper, Direction.EAST, Direction.UP);
+        pumping(helper, Direction.EAST, Direction.UP, TrussMaterial.INDUSTRIAL_STEEL);
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void trussPipesPumpVertically(GameTestHelper helper) {
-        pumping(helper, Direction.UP, Direction.EAST);
+        pumping(helper, Direction.UP, Direction.EAST, TrussMaterial.INDUSTRIAL_STEEL);
     }
 
-    private static void pumping(GameTestHelper helper, Direction flow, Direction driveOffset) {
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void galvanizedTrussPipesPumpLavaThroughWater(GameTestHelper helper) {
+        pumping(helper, Direction.EAST, Direction.UP, TrussMaterial.GALVANIZED_STEEL);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void galvanizedTrussPipesPumpVertically(GameTestHelper helper) {
+        pumping(helper, Direction.UP, Direction.EAST, TrussMaterial.GALVANIZED_STEEL);
+    }
+
+    private static void pumping(GameTestHelper helper, Direction flow, Direction driveOffset, TrussMaterial material) {
         var level = helper.getLevel();
         var source = helper.absolutePos(new BlockPos(1, 1, 2));
         var pump = source.relative(flow, 2);
@@ -214,16 +256,16 @@ public final class TrussInfrastructureGameTests {
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(output.getTankInventory().getFluidAmount() > 0,
                 "The ordinary pump and pipe run transfers lava")).thenExecute(() -> {
             var interfaces = FluidPropagator.getPipe(level, copper).interfaces;
-            helper.assertTrue(use(player, ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.toStack(), hit(copper, driveOffset)).consumesAction()
+            helper.assertTrue(use(player, new ItemStack(material.frame()), hit(copper, driveOffset)).consumesAction()
                     && FluidPropagator.getPipe(level, copper).interfaces == interfaces, "Encasing an active pipe preserves native flow");
-            helper.assertTrue(use(player, ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.toStack(), hit(glass, driveOffset)).consumesAction(),
+            helper.assertTrue(use(player, new ItemStack(material.frame()), hit(glass, driveOffset)).consumesAction(),
                     "A second truss encases the adjacent pipe");
             wrench(player, hit(glass, driveOffset), false);
             var frame = level.getBlockState(glass);
-            helper.assertTrue((manualBraces(frame) & faceBit(driveOffset)) == 0 && frame.is(ModBlocks.TRUSS_PIPE.get()),
+            helper.assertTrue((manualBraces(frame) & faceBit(driveOffset)) == 0 && frame.is(material.pipe()),
                     "First wrench click opens the braced side");
             helper.assertTrue(wrench(player, hit(glass, driveOffset), false).consumesAction()
-                            && level.getBlockState(glass).is(ModBlocks.TRUSS_GLASS_PIPE.get())
+                            && level.getBlockState(glass).is(material.glassPipe())
                             && manualBraces(level.getBlockState(glass)) == manualBraces(frame),
                     "A wrench on the exposed copper converts it to glass without changing the frame");
             helper.assertTrue(FluidPipeBlock.canConnectTo(level, copper, level.getBlockState(copper), flow)
@@ -236,7 +278,7 @@ public final class TrussInfrastructureGameTests {
                             && level.getFluidState(copper).getType() == Fluids.WATER,
                     "External water and internal lava remain independent");
             helper.assertTrue(wrench(player, hit(glass, driveOffset), false).consumesAction()
-                            && level.getBlockState(glass).is(ModBlocks.TRUSS_PIPE.get()),
+                            && level.getBlockState(glass).is(material.pipe()),
                     "Wrenching the exposed glass converts it back to copper");
         }).thenSucceed();
     }

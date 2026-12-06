@@ -14,6 +14,9 @@ public final class ModTooltips {
 
     public static void register() {
         registerDescription(ModBlocks.INDUSTRIAL_STEEL_GRATE.asItem());
+        var galvanizedGrate = ModBlocks.GALVANIZED_STEEL_GRATE.asItem();
+        ItemDescription.useKey(galvanizedGrate, ModBlocks.INDUSTRIAL_STEEL_GRATE.asItem().getDescriptionId());
+        registerDescription(galvanizedGrate);
         registerDescription(ModBlocks.CONTROL_CONSOLE.asItem());
 
         for (SwitchType type : SwitchType.values()) {

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/tread/weathered_galvanized_tread_plate",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/tread/weathered_galvanized_tread_plate_90",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/tread/weathered_galvanized_tread_plate_180",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/tread/weathered_galvanized_tread_plate_270",
+        "weight": 1
+      }
+    ]
+  }
+}

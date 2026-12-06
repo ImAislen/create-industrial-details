@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "continuous=false,facing=up": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel"
+    },
+    "continuous=false,facing=down": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel",
+      "x": 180
+    },
+    "continuous=false,facing=north": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel",
+      "x": 90
+    },
+    "continuous=false,facing=east": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel",
+      "x": 90,
+      "y": 90
+    },
+    "continuous=false,facing=south": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel",
+      "x": 90,
+      "y": 180
+    },
+    "continuous=false,facing=west": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel",
+      "x": 90,
+      "y": 270
+    },
+    "continuous=true,facing=up": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel_continuous"
+    },
+    "continuous=true,facing=down": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel_continuous",
+      "x": 180
+    },
+    "continuous=true,facing=north": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel_continuous",
+      "x": 90
+    },
+    "continuous=true,facing=east": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel_continuous",
+      "x": 90,
+      "y": 90
+    },
+    "continuous=true,facing=south": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel_continuous",
+      "x": 90,
+      "y": 180
+    },
+    "continuous=true,facing=west": {
+      "model": "create_industrial_details:block/painted_steel/blue/corrugated_blue_painted_steel_continuous",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

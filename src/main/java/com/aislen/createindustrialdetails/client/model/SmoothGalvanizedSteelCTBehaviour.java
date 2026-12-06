@@ -14,12 +14,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 final class SmoothGalvanizedSteelCTBehaviour extends ConnectedTextureBehaviour.Base {
-    private static final CTSpriteShiftEntry[] SHIFTS = {
-            createShift(""), createShift("_90"), createShift("_180"), createShift("_270")
-    };
+    private final CTSpriteShiftEntry[] shifts;
 
-    private static CTSpriteShiftEntry createShift(String suffix) {
-        String path = "block/galvanized_steel/smooth/smooth_galvanized_steel_block" + suffix;
+    SmoothGalvanizedSteelCTBehaviour(String texture) {
+        shifts = new CTSpriteShiftEntry[] {
+                createShift(texture), createShift(texture + "_90"), createShift(texture + "_180"), createShift(texture + "_270")
+        };
+    }
+
+    private static CTSpriteShiftEntry createShift(String texture) {
+        String path = "block/galvanized_steel/" + texture;
         return CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
                 ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, path),
                 ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, path + "_connected"));
@@ -29,9 +33,9 @@ final class SmoothGalvanizedSteelCTBehaviour extends ConnectedTextureBehaviour.B
     public @Nullable CTSpriteShiftEntry getShift(BlockState state, Direction face, @Nullable TextureAtlasSprite sprite) {
         if (sprite == null) {
             // Create gathers the same connection context for every mottling variant.
-            return SHIFTS[0];
+            return shifts[0];
         }
-        for (CTSpriteShiftEntry shift : SHIFTS) {
+        for (CTSpriteShiftEntry shift : shifts) {
             if (sprite == shift.getOriginal()) {
                 return shift;
             }

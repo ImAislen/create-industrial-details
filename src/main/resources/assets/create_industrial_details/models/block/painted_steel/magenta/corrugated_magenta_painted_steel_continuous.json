@@ -1,0 +1,6 @@
+{
+  "parent": "create_industrial_details:block/painted_steel/magenta/corrugated_magenta_painted_steel",
+  "textures": {
+    "0": "create_industrial_details:block/painted_steel/magenta/corrugated_magenta_painted_steel_continuous"
+  }
+}

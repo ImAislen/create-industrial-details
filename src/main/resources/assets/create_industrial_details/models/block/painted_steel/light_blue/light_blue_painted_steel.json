@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "create_industrial_details:block/painted_steel/light_blue/light_blue_painted_steel"
+  }
+}

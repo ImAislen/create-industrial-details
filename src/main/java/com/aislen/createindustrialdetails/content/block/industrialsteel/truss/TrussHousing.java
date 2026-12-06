@@ -25,6 +25,8 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 public interface TrussHousing extends SimpleWaterloggedBlock, IWrenchable, TransformableBlock {
     int ALL_FACES = 0b111111;
 
+    TrussMaterial material();
+
     static boolean isTruss(BlockState state) {
         return state.getBlock() instanceof TrussHousing;
     }

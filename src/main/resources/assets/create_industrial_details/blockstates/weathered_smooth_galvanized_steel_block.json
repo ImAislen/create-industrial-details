@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/weathered_smooth_galvanized_steel_block",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/weathered_smooth_galvanized_steel_block_90",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/weathered_smooth_galvanized_steel_block_180",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/weathered_smooth_galvanized_steel_block_270",
+        "weight": 1
+      }
+    ]
+  }
+}

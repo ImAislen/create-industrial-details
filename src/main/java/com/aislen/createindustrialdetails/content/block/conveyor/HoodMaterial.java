@@ -9,7 +9,9 @@ import java.util.function.Supplier;
 
 public enum HoodMaterial implements StringRepresentable {
     INDUSTRIAL_STEEL("industrial_steel", ModItems.INDUSTRIAL_STEEL_CONVEYOR_HOOD),
-    GALVANIZED_STEEL("galvanized_steel", ModItems.GALVANIZED_STEEL_CONVEYOR_HOOD);
+    GALVANIZED_STEEL("galvanized_steel", ModItems.GALVANIZED_STEEL_CONVEYOR_HOOD),
+    WEATHERED_GALVANIZED_STEEL("weathered_galvanized_steel", ModItems.WEATHERED_GALVANIZED_STEEL_CONVEYOR_HOOD),
+    PERFORATED_INDUSTRIAL_STEEL("perforated_industrial_steel", ModItems.PERFORATED_INDUSTRIAL_STEEL_CONVEYOR_HOOD);
 
     private final String id;
     private final Supplier<Item> item;

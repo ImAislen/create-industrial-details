@@ -21,11 +21,15 @@ import com.aislen.createindustrialdetails.content.block.cable.ControlBoxBlock;
 import com.aislen.createindustrialdetails.content.block.copycat.CopycatDiagonalByteBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.CorrugatedIndustrialSteelBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelGrateBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelSheetBlock;
+import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlock;
+import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlockItem;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelHatchBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.beam.IndustrialSteelBeamBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.panel.IndustrialSteelPanelBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.panel.IndustrialSteelPanelShaftPenetrationBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.IndustrialSteelTrussBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussMaterial;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussInteractions.TrussItem;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussPipeBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussShaftBlock;
@@ -59,11 +63,13 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
 
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 
 import java.util.function.Supplier;
@@ -140,6 +146,25 @@ public final class ModBlocks {
                             .mapColor(MapColor.COLOR_GRAY).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops()
             ));
 
+    public static final Map<DyeColor, DeferredBlock<PaintedSteelBlock>> PAINTED_STEELS = registerPaintedSteels();
+    public static final DeferredBlock<PaintedSteelBlock> GREEN_PAINTED_STEEL = PAINTED_STEELS.get(DyeColor.GREEN);
+
+    private static Map<DyeColor, DeferredBlock<PaintedSteelBlock>> registerPaintedSteels() {
+        var blocks = new EnumMap<DyeColor, DeferredBlock<PaintedSteelBlock>>(DyeColor.class);
+        for (DyeColor dye : DyeColor.values()) {
+            blocks.put(dye, registerPaintedSteel(dye.getName(), dye.getMapColor()));
+        }
+        return Collections.unmodifiableMap(blocks);
+    }
+
+    private static DeferredBlock<PaintedSteelBlock> registerPaintedSteel(String color, MapColor mapColor) {
+        String name = color + "_painted_steel";
+        return registerBlockWithItem(name, () -> new PaintedSteelBlock(
+                BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get()).mapColor(mapColor),
+                ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID,
+                        "block/painted_steel/" + color + "/" + name)), PaintedSteelBlockItem::new);
+    }
+
     public static final DeferredBlock<Block> GALVANIZED_STEEL_BLOCK =
             registerBlockWithItem("galvanized_steel_block", () -> new Block(
                     BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get())
@@ -149,6 +174,21 @@ public final class ModBlocks {
             registerBlockWithItem("smooth_galvanized_steel_block", () -> new Block(
                     BlockBehaviour.Properties.ofFullCopy(GALVANIZED_STEEL_BLOCK.get())
             ));
+
+    public static final DeferredBlock<Block> WEATHERED_GALVANIZED_STEEL_BLOCK =
+            registerBlockWithItem("weathered_galvanized_steel_block", () -> new Block(
+                    BlockBehaviour.Properties.ofFullCopy(GALVANIZED_STEEL_BLOCK.get())));
+    public static final DeferredBlock<Block> WEATHERED_SMOOTH_GALVANIZED_STEEL_BLOCK =
+            registerBlockWithItem("weathered_smooth_galvanized_steel_block", () -> new Block(
+                    BlockBehaviour.Properties.ofFullCopy(SMOOTH_GALVANIZED_STEEL_BLOCK.get())));
+
+    public static final DeferredBlock<Block> GALVANIZED_TREAD_PLATE =
+            registerBlockWithItem("galvanized_tread_plate", () -> new Block(
+                    BlockBehaviour.Properties.ofFullCopy(GALVANIZED_STEEL_BLOCK.get())));
+
+    public static final DeferredBlock<Block> WEATHERED_GALVANIZED_TREAD_PLATE =
+            registerBlockWithItem("weathered_galvanized_tread_plate", () -> new Block(
+                    BlockBehaviour.Properties.ofFullCopy(GALVANIZED_TREAD_PLATE.get())));
 
     public static final DeferredBlock<DiagonalHoodSpaceBlock> DIAGONAL_HOOD_SPACE =
             BLOCKS.register("diagonal_hood_space", () -> new DiagonalHoodSpaceBlock(
@@ -171,6 +211,23 @@ public final class ModBlocks {
             registerBlockWithItem("corrugated_galvanized_steel", () -> new CorrugatedIndustrialSteelBlock(
                     BlockBehaviour.Properties.ofFullCopy(CORRUGATED_INDUSTRIAL_STEEL.get())
             ));
+
+    public static final DeferredBlock<CorrugatedIndustrialSteelBlock> WEATHERED_CORRUGATED_GALVANIZED_STEEL =
+            registerBlockWithItem("weathered_corrugated_galvanized_steel", () -> new CorrugatedIndustrialSteelBlock(
+                    BlockBehaviour.Properties.ofFullCopy(CORRUGATED_GALVANIZED_STEEL.get())
+            ));
+
+    public static final Map<DyeColor, DeferredBlock<CorrugatedIndustrialSteelBlock>> CORRUGATED_PAINTED_STEELS =
+            registerCorrugatedPaintedSteels();
+
+    private static Map<DyeColor, DeferredBlock<CorrugatedIndustrialSteelBlock>> registerCorrugatedPaintedSteels() {
+        var blocks = new EnumMap<DyeColor, DeferredBlock<CorrugatedIndustrialSteelBlock>>(DyeColor.class);
+        PAINTED_STEELS.forEach((dye, paintedSteel) -> blocks.put(dye,
+                registerBlockWithItem("corrugated_" + dye.getName() + "_painted_steel",
+                        () -> new CorrugatedIndustrialSteelBlock(
+                                BlockBehaviour.Properties.ofFullCopy(paintedSteel.get())))));
+        return Collections.unmodifiableMap(blocks);
+    }
 
     public static final DeferredBlock<Block> BLOCK_OF_PLATED_INDUSTRIAL_STEEL =
             registerBlockWithItem("block_of_plated_industrial_steel", () -> new Block(
@@ -243,13 +300,24 @@ public final class ModBlocks {
             );
 
     public static final DeferredBlock<IndustrialSteelTrussBlock> INDUSTRIAL_STEEL_TRUSS_BLOCK =
-            registerBlockWithItem("industrial_steel_truss_block", () -> new IndustrialSteelTrussBlock(trussProperties()), TrussItem::new);
+            registerBlockWithItem("industrial_steel_truss_block",
+                    () -> new IndustrialSteelTrussBlock(trussProperties(), TrussMaterial.INDUSTRIAL_STEEL), TrussItem::new);
     public static final DeferredBlock<TrussPipeBlock> TRUSS_PIPE =
-            BLOCKS.register("industrial_steel_truss_pipe", () -> new TrussPipeBlock(trussProperties()));
+            BLOCKS.register("industrial_steel_truss_pipe", () -> new TrussPipeBlock(trussProperties(), TrussMaterial.INDUSTRIAL_STEEL));
     public static final DeferredBlock<TrussPipeBlock.Glass> TRUSS_GLASS_PIPE =
-            BLOCKS.register("industrial_steel_truss_glass_pipe", () -> new TrussPipeBlock.Glass(trussProperties()));
+            BLOCKS.register("industrial_steel_truss_glass_pipe", () -> new TrussPipeBlock.Glass(trussProperties(), TrussMaterial.INDUSTRIAL_STEEL));
     public static final DeferredBlock<TrussShaftBlock> TRUSS_SHAFT =
-            BLOCKS.register("industrial_steel_truss_shaft", () -> new TrussShaftBlock(trussProperties()));
+            BLOCKS.register("industrial_steel_truss_shaft", () -> new TrussShaftBlock(trussProperties(), TrussMaterial.INDUSTRIAL_STEEL));
+
+    public static final DeferredBlock<IndustrialSteelTrussBlock> GALVANIZED_STEEL_TRUSS_BLOCK =
+            registerBlockWithItem("galvanized_steel_truss_block",
+                    () -> new IndustrialSteelTrussBlock(trussProperties(), TrussMaterial.GALVANIZED_STEEL), TrussItem::new);
+    public static final DeferredBlock<TrussPipeBlock> GALVANIZED_TRUSS_PIPE =
+            BLOCKS.register("galvanized_steel_truss_pipe", () -> new TrussPipeBlock(trussProperties(), TrussMaterial.GALVANIZED_STEEL));
+    public static final DeferredBlock<TrussPipeBlock.Glass> GALVANIZED_TRUSS_GLASS_PIPE =
+            BLOCKS.register("galvanized_steel_truss_glass_pipe", () -> new TrussPipeBlock.Glass(trussProperties(), TrussMaterial.GALVANIZED_STEEL));
+    public static final DeferredBlock<TrussShaftBlock> GALVANIZED_TRUSS_SHAFT =
+            BLOCKS.register("galvanized_steel_truss_shaft", () -> new TrussShaftBlock(trussProperties(), TrussMaterial.GALVANIZED_STEEL));
 
     private static BlockBehaviour.Properties trussProperties() {
         return BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get()).noOcclusion()
@@ -323,6 +391,19 @@ public final class ModBlocks {
 
 
 
+    public static final DeferredBlock<IndustrialSteelSheetBlock> PERFORATED_INDUSTRIAL_STEEL_SHEET =
+            registerBlockWithItem("perforated_industrial_steel_sheet", ModBlocks::newIndustrialSteelSheet);
+    public static final DeferredBlock<IndustrialSteelSheetBlock> EXPANDED_INDUSTRIAL_STEEL_SHEET =
+            registerBlockWithItem("expanded_industrial_steel_sheet", ModBlocks::newIndustrialSteelSheet);
+
+    private static IndustrialSteelSheetBlock newIndustrialSteelSheet() {
+        return new IndustrialSteelSheetBlock(BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get()).noOcclusion());
+    }
+
+    public static final DeferredBlock<IndustrialSteelGrateBlock> GALVANIZED_STEEL_GRATE =
+            registerBlockWithItem("galvanized_steel_grate", () -> new IndustrialSteelGrateBlock(
+                    BlockBehaviour.Properties.ofFullCopy(INDUSTRIAL_STEEL_GRATE.get())));
+
     public static final DeferredBlock<MooringBollardBlock> MOORING_BOLLARD =
             registerBlockWithItem(
                     "mooring_bollard",
@@ -344,7 +425,8 @@ public final class ModBlocks {
                                     .strength(3.5F, 6.0F)
                                     .sound(SoundType.METAL)
                                     .requiresCorrectToolForDrops()
-                                    .noOcclusion()
+                                    .noOcclusion(),
+                            () -> ModBlocks.INDUSTRIAL_STEEL_PANEL_SHAFT_PENETRATION.get()
                     ),
                     IndustrialSteelPanelItem::new
             );
@@ -355,13 +437,19 @@ public final class ModBlocks {
                             BlockBehaviour.Properties.of()
                                     .strength(3.5F, 6.0F)
                                     .sound(SoundType.METAL)
-                                    .noOcclusion()
+                                    .noOcclusion(),
+                            INDUSTRIAL_STEEL_PANEL
                     )
             );
 
-
-
-
+    public static final DeferredBlock<IndustrialSteelPanelBlock> GALVANIZED_STEEL_PANEL =
+            registerBlockWithItem("galvanized_steel_panel",
+                    () -> new IndustrialSteelPanelBlock(BlockBehaviour.Properties.ofFullCopy(INDUSTRIAL_STEEL_PANEL.get()),
+                            () -> ModBlocks.GALVANIZED_STEEL_PANEL_SHAFT_PENETRATION.get()), IndustrialSteelPanelItem::new);
+    public static final DeferredBlock<IndustrialSteelPanelShaftPenetrationBlock> GALVANIZED_STEEL_PANEL_SHAFT_PENETRATION =
+            BLOCKS.register("galvanized_steel_panel_shaft_penetration",
+                    () -> new IndustrialSteelPanelShaftPenetrationBlock(
+                            BlockBehaviour.Properties.ofFullCopy(INDUSTRIAL_STEEL_PANEL_SHAFT_PENETRATION.get()), GALVANIZED_STEEL_PANEL));
 
     public static final DeferredBlock<AirDuctBlock> AIR_DUCT =
             registerBlockWithItem(

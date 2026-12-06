@@ -1,7 +1,6 @@
 package com.aislen.createindustrialdetails.content.item.industrialsteel;
 
-import com.aislen.createindustrialdetails.content.block.industrialsteel.panel.IndustrialSteelPanelShaftPenetrationBlock;
-import com.aislen.createindustrialdetails.registry.ModBlocks;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.panel.IndustrialSteelPanelBlock;
 import com.simibubi.create.content.decoration.bracket.BracketedBlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.core.BlockPos;
@@ -29,8 +28,7 @@ public final class IndustrialSteelPanelItem extends BlockItem {
         BlockPos pos = context.getClickedPos();
         BlockState targetState = level.getBlockState(pos);
 
-        IndustrialSteelPanelShaftPenetrationBlock penetrationBlock =
-            ModBlocks.INDUSTRIAL_STEEL_PANEL_SHAFT_PENETRATION.get();
+        var penetrationBlock = ((IndustrialSteelPanelBlock) getBlock()).penetration();
 
         Optional<BlockState> suitable =
             penetrationBlock.getSuitableBracket(

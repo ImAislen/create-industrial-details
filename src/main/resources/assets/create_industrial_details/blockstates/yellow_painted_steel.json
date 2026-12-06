@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "connected=false": {
+      "model": "create_industrial_details:block/painted_steel/yellow/yellow_painted_steel"
+    },
+    "connected=true": {
+      "model": "create_industrial_details:block/painted_steel/yellow/yellow_painted_steel"
+    }
+  }
+}

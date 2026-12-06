@@ -25,6 +25,10 @@ public final class ModItems {
             "industrial_steel_conveyor_hood", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> GALVANIZED_STEEL_CONVEYOR_HOOD = ITEMS.register(
             "galvanized_steel_conveyor_hood", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> WEATHERED_GALVANIZED_STEEL_CONVEYOR_HOOD = ITEMS.register(
+            "weathered_galvanized_steel_conveyor_hood", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> PERFORATED_INDUSTRIAL_STEEL_CONVEYOR_HOOD = ITEMS.register(
+            "perforated_industrial_steel_conveyor_hood", () -> new Item(new Item.Properties()));
 
     public static final DeferredItem<SwitchItem> TOGGLE_SWITCH = ITEMS.register("toggle_switch",
             () -> new SwitchItem(ModBlocks.SWITCH_CONTAINER.get(), new Item.Properties(), SwitchType.TOGGLE_SWITCH));

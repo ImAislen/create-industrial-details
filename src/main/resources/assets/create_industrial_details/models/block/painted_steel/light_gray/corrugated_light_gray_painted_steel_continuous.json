@@ -1,0 +1,6 @@
+{
+  "parent": "create_industrial_details:block/painted_steel/light_gray/corrugated_light_gray_painted_steel",
+  "textures": {
+    "0": "create_industrial_details:block/painted_steel/light_gray/corrugated_light_gray_painted_steel_continuous"
+  }
+}

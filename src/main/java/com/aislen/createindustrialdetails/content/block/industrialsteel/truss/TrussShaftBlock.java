@@ -1,7 +1,6 @@
 package com.aislen.createindustrialdetails.content.block.industrialsteel.truss;
 
 import com.aislen.createindustrialdetails.registry.ModBlockEntities;
-import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
@@ -25,9 +24,17 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.HitResult;
 
 public final class TrussShaftBlock extends EncasedShaftBlock implements TrussHousing {
-    public TrussShaftBlock(Properties properties) {
-        super(properties, ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK::get);
+    private final TrussMaterial material;
+
+    public TrussShaftBlock(Properties properties, TrussMaterial material) {
+        super(properties, material::frame);
+        this.material = material;
         registerDefaultState(TrussHousing.defaults(defaultBlockState()));
+    }
+
+    @Override
+    public TrussMaterial material() {
+        return material;
     }
 
     @Override
@@ -89,12 +96,12 @@ public final class TrussShaftBlock extends EncasedShaftBlock implements TrussHou
 
     @Override
     public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
-        return ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.toStack();
+        return new ItemStack(material.frame());
     }
 
     @Override
     public ItemRequirement getRequiredItems(BlockState state, BlockEntity entity) {
         return super.getRequiredItems(state, entity)
-                .union(ItemRequirement.of(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get().defaultBlockState(), null));
+                .union(ItemRequirement.of(material.frame().defaultBlockState(), null));
     }
 }

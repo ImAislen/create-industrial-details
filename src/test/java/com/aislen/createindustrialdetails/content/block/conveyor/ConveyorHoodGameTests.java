@@ -49,6 +49,16 @@ public final class ConveyorHoodGameTests {
         testNativeCasings(helper, HoodMaterial.GALVANIZED_STEEL);
     }
 
+    @GameTest(template = "empty")
+    public static void weatheredGalvanizedHoodAndNativeCasings(GameTestHelper helper) {
+        testNativeCasings(helper, HoodMaterial.WEATHERED_GALVANIZED_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void perforatedHoodAndNativeCasings(GameTestHelper helper) {
+        testNativeCasings(helper, HoodMaterial.PERFORATED_INDUSTRIAL_STEEL);
+    }
+
     private static void testNativeCasings(GameTestHelper helper, HoodMaterial material) {
         var level = helper.getLevel();
         var player = new HoodPlayer(helper, GameType.SURVIVAL);
@@ -94,6 +104,16 @@ public final class ConveyorHoodGameTests {
         testExtensionLifecycle(helper, HoodMaterial.GALVANIZED_STEEL);
     }
 
+    @GameTest(template = "empty")
+    public static void weatheredGalvanizedHoodExtensionLifecycle(GameTestHelper helper) {
+        testExtensionLifecycle(helper, HoodMaterial.WEATHERED_GALVANIZED_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void perforatedHoodExtensionLifecycle(GameTestHelper helper) {
+        testExtensionLifecycle(helper, HoodMaterial.PERFORATED_INDUSTRIAL_STEEL);
+    }
+
     private static void testExtensionLifecycle(GameTestHelper helper, HoodMaterial material) {
         var level = helper.getLevel();
         var player = new HoodPlayer(helper, GameType.SURVIVAL);
@@ -103,7 +123,7 @@ public final class ConveyorHoodGameTests {
         var middleHit = side(middle, Direction.EAST);
         helper.assertTrue(player.click(AllBlocks.BRASS_CASING.asStack(), middleHit).consumesAction(), "A pulley may use native brass casing");
         helper.assertTrue(player.click(hoods, middleHit).consumesAction(), "Install the standard hood");
-        var other = material == HoodMaterial.INDUSTRIAL_STEEL ? HoodMaterial.GALVANIZED_STEEL : HoodMaterial.INDUSTRIAL_STEEL;
+        var other = material == HoodMaterial.GALVANIZED_STEEL ? HoodMaterial.INDUSTRIAL_STEEL : HoodMaterial.GALVANIZED_STEEL;
         var otherHood = new ItemStack(other.item());
         helper.assertTrue(player.click(otherHood, middleHit) == InteractionResult.FAIL && otherHood.getCount() == 1,
                 "A segment can be extended only with its original hood material");
@@ -218,6 +238,16 @@ public final class ConveyorHoodGameTests {
     @GameTest(template = "empty")
     public static void galvanizedDiagonalHoodFitsBothAxesAndSlopes(GameTestHelper helper) {
         testDiagonalHood(helper, HoodMaterial.GALVANIZED_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void weatheredGalvanizedDiagonalHoodFitsBothAxesAndSlopes(GameTestHelper helper) {
+        testDiagonalHood(helper, HoodMaterial.WEATHERED_GALVANIZED_STEEL);
+    }
+
+    @GameTest(template = "empty")
+    public static void perforatedDiagonalHood(GameTestHelper helper) {
+        testDiagonalHood(helper, HoodMaterial.PERFORATED_INDUSTRIAL_STEEL);
     }
 
     private static void testDiagonalHood(GameTestHelper helper, HoodMaterial material) {

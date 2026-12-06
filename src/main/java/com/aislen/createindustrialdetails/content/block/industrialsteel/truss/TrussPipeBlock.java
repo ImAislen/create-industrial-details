@@ -1,7 +1,6 @@
 package com.aislen.createindustrialdetails.content.block.industrialsteel.truss;
 
 import com.aislen.createindustrialdetails.registry.ModBlockEntities;
-import com.aislen.createindustrialdetails.registry.ModBlocks;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.fluids.pipes.AxisPipeBlock;
@@ -36,9 +35,17 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class TrussPipeBlock extends AxisPipeBlock implements TrussHousing, IBE<StraightPipeBlockEntity>, SpecialBlockItemRequirement {
-    public TrussPipeBlock(Properties properties) {
+    private final TrussMaterial material;
+
+    public TrussPipeBlock(Properties properties, TrussMaterial material) {
         super(properties);
+        this.material = material;
         registerDefaultState(TrussHousing.defaults(defaultBlockState()));
+    }
+
+    @Override
+    public TrussMaterial material() {
+        return material;
     }
 
     @Override
@@ -133,18 +140,18 @@ public class TrussPipeBlock extends AxisPipeBlock implements TrussHousing, IBE<S
 
     @Override
     public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
-        return ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.toStack();
+        return new ItemStack(material.frame());
     }
 
     @Override
     public ItemRequirement getRequiredItems(BlockState state, BlockEntity entity) {
         return ItemRequirement.of(AllBlocks.FLUID_PIPE.getDefaultState(), entity)
-                .union(ItemRequirement.of(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get().defaultBlockState(), null));
+                .union(ItemRequirement.of(material.frame().defaultBlockState(), null));
     }
 
     public static final class Glass extends TrussPipeBlock {
-        public Glass(Properties properties) {
-            super(properties);
+        public Glass(Properties properties, TrussMaterial material) {
+            super(properties, material);
         }
 
         @Override

@@ -1,0 +1,7 @@
+{
+  "parent": "create_industrial_details:block/galvanized_steel/conveyor_hood/conveyor_hood_diagonal_middle",
+  "textures": {
+    "0": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel",
+    "particle": "#0"
+  }
+}

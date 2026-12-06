@@ -47,6 +47,11 @@ public final class CorrugatedSteelGameTests {
         testRuns(helper, ModBlocks.CORRUGATED_GALVANIZED_STEEL.get(), ModBlocks.CORRUGATED_INDUSTRIAL_STEEL.get());
     }
 
+    @GameTest(template = "empty")
+    public static void weatheredCorrugatedGalvanizedSteelColumnsAndHorizontalRuns(GameTestHelper helper) {
+        testRuns(helper, ModBlocks.WEATHERED_CORRUGATED_GALVANIZED_STEEL.get(), ModBlocks.CORRUGATED_GALVANIZED_STEEL.get());
+    }
+
     private static void testRuns(GameTestHelper helper, CorrugatedIndustrialSteelBlock block,
                                  CorrugatedIndustrialSteelBlock otherMaterial) {
         var level = helper.getLevel();

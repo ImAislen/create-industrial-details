@@ -1,10 +1,13 @@
 package com.aislen.createindustrialdetails.client.model;
 
 import com.aislen.createindustrialdetails.content.block.cable.individual.IndividualCableColor;
+import java.util.HashMap;
 import java.util.Map;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.beam.IndustrialSteelBeamBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussMaterial;
+import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlock;
 import com.aislen.createindustrialdetails.content.block.switches.SwitchMount;
 import com.aislen.createindustrialdetails.content.block.switches.ControlConsoleBlock;
 import com.aislen.createindustrialdetails.content.block.woodenbeam.WoodenBeamMaterial;
@@ -22,6 +25,7 @@ import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
@@ -31,9 +35,13 @@ import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
         value = Dist.CLIENT
 )
 public final class ModModelEvents {
+    private static final Map<PaintedSteelBlock, PaintedSteelCTBehaviour> PAINTED_STEEL_CT = new HashMap<>();
     private static final PlatedIndustrialSteelCTBehaviour PLATED_STEEL_CT = new PlatedIndustrialSteelCTBehaviour();
+    private static final PerforatedSteelSheetCTBehaviour PERFORATED_SHEET_CT = new PerforatedSteelSheetCTBehaviour();
     private static final SmoothGalvanizedSteelCTBehaviour SMOOTH_GALVANIZED_STEEL_CT =
-            new SmoothGalvanizedSteelCTBehaviour();
+            new SmoothGalvanizedSteelCTBehaviour("smooth/smooth_galvanized_steel_block");
+    private static final SmoothGalvanizedSteelCTBehaviour WEATHERED_SMOOTH_GALVANIZED_STEEL_CT =
+            new SmoothGalvanizedSteelCTBehaviour("weathered/smooth/weathered_smooth_galvanized_steel_block");
     private static final ServiceTrenchCTBehaviour TRENCH_CT = new ServiceTrenchCTBehaviour();
     private static final AirDuctCasingCTBehaviour AIR_DUCT_CT = new AirDuctCasingCTBehaviour(
             com.simibubi.create.CreateClient.CASING_CONNECTIVITY);
@@ -69,6 +77,16 @@ public final class ModModelEvents {
     private static final ResourceLocation VERTICAL_CROSS_ROTATED =
             id("block/industrial_steel/industrial_steel_beam/industrial_steel_beam_vertical_cross_rotated");
 
+
+    @SubscribeEvent
+    public static void registerPaintedSteelSprites(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (var entry : ModBlocks.PAINTED_STEELS.values()) {
+                var paintedSteel = entry.get();
+                PAINTED_STEEL_CT.put(paintedSteel, new PaintedSteelCTBehaviour(paintedSteel.texture()));
+            }
+        });
+    }
 
     @SubscribeEvent
     public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
@@ -140,16 +158,17 @@ public final class ModModelEvents {
         Map<ModelResourceLocation, BakedModel> models =
                 event.getModels();
 
-        var trussFrame = models.get(BlockModelShaper.stateToModelLocation(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get().defaultBlockState()));
-        if (trussFrame != null) {
+        for (TrussMaterial material : TrussMaterial.values()) {
+            var trussFrame = models.get(BlockModelShaper.stateToModelLocation(material.frame().defaultBlockState()));
+            if (trussFrame == null) continue;
             var pipeModels = new java.util.IdentityHashMap<BakedModel, BakedModel>();
-            for (var truss : java.util.List.of(ModBlocks.TRUSS_PIPE, ModBlocks.TRUSS_GLASS_PIPE)) {
-                for (BlockState state : truss.get().getStateDefinition().getPossibleStates()) {
+            for (var truss : java.util.List.of(material.pipe(), material.glassPipe())) {
+                for (BlockState state : truss.getStateDefinition().getPossibleStates()) {
                     models.computeIfPresent(BlockModelShaper.stateToModelLocation(state), (key, pipe) ->
                             pipeModels.computeIfAbsent(pipe, utility -> new TrussUtilityModel(trussFrame, utility)));
                 }
             }
-            for (BlockState state : ModBlocks.TRUSS_SHAFT.get().getStateDefinition().getPossibleStates()) {
+            for (BlockState state : material.shaft().getStateDefinition().getPossibleStates()) {
                 models.put(BlockModelShaper.stateToModelLocation(state), trussFrame);
             }
         }
@@ -221,7 +240,18 @@ public final class ModModelEvents {
         var smoothGalvanizedState = ModBlocks.SMOOTH_GALVANIZED_STEEL_BLOCK.get().defaultBlockState();
         models.computeIfPresent(BlockModelShaper.stateToModelLocation(smoothGalvanizedState),
                 (key, original) -> new CTModel(original, SMOOTH_GALVANIZED_STEEL_CT));
-
+        var weatheredSmoothState = ModBlocks.WEATHERED_SMOOTH_GALVANIZED_STEEL_BLOCK.get().defaultBlockState();
+        models.computeIfPresent(BlockModelShaper.stateToModelLocation(weatheredSmoothState),
+                (key, original) -> new CTModel(original, WEATHERED_SMOOTH_GALVANIZED_STEEL_CT));
+        PAINTED_STEEL_CT.forEach((block, behaviour) -> {
+            var state = block.defaultBlockState().setValue(PaintedSteelBlock.CONNECTED, true);
+            models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),
+                    (key, original) -> new CTModel(original, behaviour));
+        });
+        for (BlockState state : ModBlocks.PERFORATED_INDUSTRIAL_STEEL_SHEET.get().getStateDefinition().getPossibleStates()) {
+            models.computeIfPresent(BlockModelShaper.stateToModelLocation(state), (key, original) ->
+                    new CTModel(original, PERFORATED_SHEET_CT));
+        }
         for (BlockState state : ModBlocks.AIR_DUCT.get().getStateDefinition().getPossibleStates()) {
             if (!state.getValue(com.aislen.createindustrialdetails.content.block.airduct.AirDuctBlock.CASING).isConnectedTexture()) continue;
             models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),

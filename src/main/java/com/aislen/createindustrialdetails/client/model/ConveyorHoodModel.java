@@ -36,7 +36,6 @@ import java.util.Objects;
 
 final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<HoodModelData> HOOD = new ModelProperty<>();
-    private static final ChunkRenderTypeSet SOLID = ChunkRenderTypeSet.of(RenderType.solid());
     private static final List<String> MODELS = List.of(
             "conveyor_hood", "extended_lower", "conveyor_hood_diagonal_middle", "conveyor_hood_diagonal_extended");
     private final Map<HoodMaterial, Geometry> geometry;
@@ -79,8 +78,9 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
 
     private static Geometry bakeGeometry(Map<ModelResourceLocation, BakedModel> models, HoodMaterial material) {
         RandomSource random = RandomSource.create(0);
-        List<BakedQuad> standard = List.copyOf(Objects.requireNonNull(models.get(model(material, "conveyor_hood")))
-                .getQuads(null, null, random));
+        var standardModel = Objects.requireNonNull(models.get(model(material, "conveyor_hood")));
+        var layer = material == HoodMaterial.PERFORATED_INDUSTRIAL_STEEL ? RenderType.cutout() : RenderType.solid();
+        List<BakedQuad> standard = List.copyOf(standardModel.getQuads(null, null, random));
         List<BakedQuad> extended = List.copyOf(Objects.requireNonNull(models.get(model(material, "extended_lower")))
                 .getQuads(null, null, random));
         var panels = new Panels(standard, rotate(standard), extended, rotate(extended));
@@ -101,7 +101,7 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
             }
             diagonal.put(downhill, List.copyOf(variants));
         }
-        return new Geometry(panels, Map.copyOf(diagonal));
+        return new Geometry(panels, Map.copyOf(diagonal), layer, ChunkRenderTypeSet.of(layer));
     }
 
     private static boolean keepDiagonalFace(BakedQuad quad, int height, int lower, int upper) {
@@ -165,7 +165,8 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
         var base = cased ? super.getRenderTypes(state, random, data) : ChunkRenderTypeSet.none();
-        return data.has(HOOD) ? ChunkRenderTypeSet.union(base, SOLID) : base;
+        var hood = data.get(HOOD);
+        return hood == null ? base : ChunkRenderTypeSet.union(base, geometry.get(hood.material()).layers());
     }
 
     @Override
@@ -174,8 +175,9 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
         boolean casingLayer = cased && (layer == null || super.getRenderTypes(state, random, data).contains(layer));
         var base = casingLayer ? super.getQuads(state, side, random, data, layer) : List.<BakedQuad>of();
         var hoodData = data.get(HOOD);
-        if (side != null || hoodData == null || layer != null && layer != RenderType.solid()) return base;
+        if (side != null || hoodData == null) return base;
         var models = geometry.get(hoodData.material());
+        if (layer != null && layer != models.layer()) return base;
         var panels = models.panels();
         var hood = downhill != null ? models.diagonal().get(downhill).get(hoodData.variant())
                 : hoodData.variant() == 1 ? (alongX ? panels.standardX : panels.standardZ)
@@ -189,6 +191,7 @@ final class ConveyorHoodModel extends BakedModelWrapper<BakedModel> {
 
     private record Panels(List<BakedQuad> standardZ, List<BakedQuad> standardX,
                           List<BakedQuad> extendedZ, List<BakedQuad> extendedX) {}
-    private record Geometry(Panels panels, Map<Direction, List<List<BakedQuad>>> diagonal) {}
+    private record Geometry(Panels panels, Map<Direction, List<List<BakedQuad>>> diagonal,
+                            RenderType layer, ChunkRenderTypeSet layers) {}
     private record HoodModelData(HoodMaterial material, int variant) {}
 }

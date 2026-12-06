@@ -13,6 +13,20 @@
     "axis=x,material=galvanized_steel": {
       "model": "create_industrial_details:block/galvanized_steel/conveyor_hood/extended_upper",
       "y": 90
+    },
+    "axis=z,material=weathered_galvanized_steel": {
+      "model": "create_industrial_details:block/weathered_galvanized_steel/conveyor_hood/extended_upper"
+    },
+    "axis=x,material=weathered_galvanized_steel": {
+      "model": "create_industrial_details:block/weathered_galvanized_steel/conveyor_hood/extended_upper",
+      "y": 90
+    },
+    "axis=z,material=perforated_industrial_steel": {
+      "model": "create_industrial_details:block/perforated_industrial_steel/conveyor_hood/extended_upper"
+    },
+    "axis=x,material=perforated_industrial_steel": {
+      "model": "create_industrial_details:block/perforated_industrial_steel/conveyor_hood/extended_upper",
+      "y": 90
     }
   }
 }

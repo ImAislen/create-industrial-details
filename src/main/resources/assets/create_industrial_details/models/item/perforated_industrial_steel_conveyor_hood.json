@@ -1,0 +1,4 @@
+{
+  "parent": "create_industrial_details:block/perforated_industrial_steel/conveyor_hood/conveyor_hood",
+  "render_type": "minecraft:cutout"
+}

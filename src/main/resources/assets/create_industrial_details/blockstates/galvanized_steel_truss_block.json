@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "create_industrial_details:block/galvanized_steel/galvanized_steel_truss_block" }
+  }
+}

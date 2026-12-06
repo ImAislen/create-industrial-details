@@ -1,0 +1,284 @@
+{
+  "variants": {
+    "continuous=false,facing=up": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270",
+        "weight": 1
+      }
+    ],
+    "continuous=false,facing=down": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel",
+        "x": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90",
+        "x": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180",
+        "x": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270",
+        "x": 180,
+        "weight": 1
+      }
+    ],
+    "continuous=false,facing=north": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270",
+        "x": 90,
+        "weight": 1
+      }
+    ],
+    "continuous=false,facing=east": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      }
+    ],
+    "continuous=false,facing=south": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      }
+    ],
+    "continuous=false,facing=west": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      }
+    ],
+    "continuous=true,facing=up": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_continuous",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90_continuous",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180_continuous",
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270_continuous",
+        "weight": 1
+      }
+    ],
+    "continuous=true,facing=down": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_continuous",
+        "x": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90_continuous",
+        "x": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180_continuous",
+        "x": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270_continuous",
+        "x": 180,
+        "weight": 1
+      }
+    ],
+    "continuous=true,facing=north": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_continuous",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90_continuous",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180_continuous",
+        "x": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270_continuous",
+        "x": 90,
+        "weight": 1
+      }
+    ],
+    "continuous=true,facing=east": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_continuous",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90_continuous",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180_continuous",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270_continuous",
+        "x": 90,
+        "y": 90,
+        "weight": 1
+      }
+    ],
+    "continuous=true,facing=south": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_continuous",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90_continuous",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180_continuous",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270_continuous",
+        "x": 90,
+        "y": 180,
+        "weight": 1
+      }
+    ],
+    "continuous=true,facing=west": [
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_continuous",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_90_continuous",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_180_continuous",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "create_industrial_details:block/galvanized_steel/weathered/corrugated/weathered_corrugated_galvanized_steel_270_continuous",
+        "x": 90,
+        "y": 270,
+        "weight": 1
+      }
+    ]
+  }
+}
