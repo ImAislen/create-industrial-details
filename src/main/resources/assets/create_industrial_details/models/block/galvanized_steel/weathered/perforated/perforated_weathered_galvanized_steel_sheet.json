@@ -1,0 +1,8 @@
+{
+  "parent": "create_industrial_details:block/galvanized_steel/perforated/perforated_galvanized_steel_sheet",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "0": "create_industrial_details:block/galvanized_steel/weathered/perforated/perforated_weathered_galvanized_steel_sheet",
+    "particle": "#0"
+  }
+}

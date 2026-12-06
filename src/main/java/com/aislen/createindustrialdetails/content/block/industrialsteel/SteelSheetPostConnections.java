@@ -44,18 +44,26 @@ public final class SteelSheetPostConnections {
                 || !(sheet.getBlock() instanceof IndustrialSteelSheetBlock) || !towardSheet.getAxis().isHorizontal()) return false;
         var normal = sheet.getValue(IndustrialSteelSheetBlock.FACING).getAxis();
         if (!normal.isHorizontal() || normal == towardSheet.getAxis()) return false;
-        int depth = IndustrialSteelSheetBlock.depth(sheet);
-        var snap = post.getValue(POSITION);
-        int perpendicular = normal == Direction.Axis.X ? snap.gridX() : snap.gridZ();
-        int shaftMin = IndustrialSteelPostBlock.shaftCenter(perpendicular) - 1;
         // An expanded sheet is halfway through this pixel. A perforated sheet fills the pixel.
-        return depth >= shaftMin && depth < shaftMin + 2;
+        return shaftIntersects(post, normal, IndustrialSteelSheetBlock.depth(sheet));
     }
 
     @Nullable
     public static Extension between(BlockState post, BlockState sheet, Direction towardSheet) {
         if (!(sheet.getBlock() instanceof IndustrialSteelSheetBlock panel) || !aligns(post, sheet, towardSheet)) return null;
 
+        return extension(post, IndustrialSteelSheetBlock.depth(sheet), towardSheet, panel.isPerforated());
+    }
+
+    static boolean shaftIntersects(BlockState post, Direction.Axis normal, int depth) {
+        if (!(post.getBlock() instanceof IndustrialSteelPostBlock)) return false;
+        var snap = post.getValue(POSITION);
+        int perpendicular = normal == Direction.Axis.X ? snap.gridX() : snap.gridZ();
+        int shaftMin = IndustrialSteelPostBlock.shaftCenter(perpendicular) - 1;
+        return depth >= shaftMin && depth < shaftMin + 2;
+    }
+
+    static Extension extension(BlockState post, int depth, Direction towardSheet, boolean perforated) {
         var snap = post.getValue(POSITION);
         int lateral = towardSheet.getAxis() == Direction.Axis.X ? snap.gridX() : snap.gridZ();
         int center = IndustrialSteelPostBlock.shaftCenter(lateral);
@@ -68,7 +76,7 @@ public final class SteelSheetPostConnections {
             int foot = IndustrialSteelPostBlock.footCenter(lateral);
             footLength = low ? foot - 2 : 14 - foot;
         }
-        return new Extension(towardSheet, IndustrialSteelSheetBlock.depth(sheet), length, footLength, panel.isPerforated());
+        return new Extension(towardSheet, depth, length, footLength, perforated);
     }
 
     public static List<Extension> extensions(BlockGetter level, BlockPos pos, BlockState post) {
@@ -86,10 +94,11 @@ public final class SteelSheetPostConnections {
         return chunk == null ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos);
     }
 
-    static VoxelShape shape(BlockGetter getter, BlockPos pos, BlockState post, VoxelShape base) {
-        if (!(getter instanceof Level world)) return combine(base, extensions(getter, pos, post));
+    static ShapePair shapes(BlockGetter getter, BlockPos pos, BlockState state,
+                            java.util.function.Supplier<ShapePair> build) {
+        if (!(getter instanceof Level world)) return build.get();
         var chunk = loadedChunk(world, pos);
-        if (chunk == null) return base;
+        if (chunk == null) return build.get();
         // Within a chunk, state-change hooks invalidate cached shapes. Along a seam, also track which
         // neighbouring chunk instances are available so loading/unloading works without a border scan.
         int x = pos.getX() & 15, z = pos.getZ() & 15;
@@ -97,18 +106,31 @@ public final class SteelSheetPostConnections {
         var acrossZ = z == 0 ? loadedChunk(world, pos.north()) : z == 15 ? loadedChunk(world, pos.south()) : null;
         var cache = chunk.getData(SHAPES);
         var cached = cache.get(pos);
-        if (cached != null && cached.post == post && matches(cached.acrossX, acrossX) && matches(cached.acrossZ, acrossZ))
-            return cached.shape;
-        var shape = combine(base, extensions(world, pos, post));
-        // A placement preview may request a shape for a post that isn't installed yet.
-        if (chunk.getBlockState(pos) == post)
-            cache.put(pos.immutable(), new CachedShape(post, reference(acrossX), reference(acrossZ), shape));
-        return shape;
+        if (cached != null && cached.state == state && matches(cached.acrossX, acrossX) && matches(cached.acrossZ, acrossZ))
+            return cached.shapes;
+        var pair = build.get();
+        if (chunk.getBlockState(pos) == state)
+            cache.put(pos.immutable(), new CachedShape(state, reference(acrossX), reference(acrossZ), pair));
+        return pair;
     }
 
-    private static VoxelShape combine(VoxelShape base, List<Extension> extensions) {
-        for (var extension : extensions) base = Shapes.or(base, extension.collision());
-        return base;
+    static ShapePair postShapes(BlockGetter level, BlockPos pos, BlockState post, VoxelShape base) {
+        return shapes(level, pos, post, () -> {
+            var outline = base;
+            for (var extension : extensions(level, pos, post)) outline = Shapes.or(outline, extension.collision());
+            var railings = SteelRailingGeometry.atPost(level, pos, post);
+            if (railings.isEmpty()) return new ShapePair(outline, outline);
+            var collision = outline;
+            var snap = post.getValue(POSITION);
+            int x = IndustrialSteelPostBlock.shaftCenter(snap.gridX()), z = IndustrialSteelPostBlock.shaftCenter(snap.gridZ());
+            collision = Shapes.or(collision, Block.box(x - 1, 0, z - 1, x + 1, 24, z + 1));
+            for (var connected : railings) {
+                var run = connected.run();
+                outline = Shapes.or(outline, run.outline());
+                collision = Shapes.or(collision, run.collision());
+            }
+            return new ShapePair(outline, collision);
+        });
     }
 
     public static void sheetChanged(Level level, BlockPos pos, BlockState before, BlockState after) {
@@ -148,8 +170,10 @@ public final class SteelSheetPostConnections {
         return reference == null ? chunk == null : chunk != null && reference.get() == chunk;
     }
 
-    private record CachedShape(BlockState post, WeakReference<LevelChunk> acrossX, WeakReference<LevelChunk> acrossZ,
-                               VoxelShape shape) {}
+    record ShapePair(VoxelShape outline, VoxelShape collision) {}
+
+    private record CachedShape(BlockState state, WeakReference<LevelChunk> acrossX, WeakReference<LevelChunk> acrossZ,
+                               ShapePair shapes) {}
 
     public record Extension(Direction towardSheet, int depth, int length, int footLength, boolean perforated) {
         public VoxelShape collision() {

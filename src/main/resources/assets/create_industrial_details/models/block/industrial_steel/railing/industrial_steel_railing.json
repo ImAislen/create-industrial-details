@@ -1,0 +1,406 @@
+{
+  "format_version": "1.9.0",
+  "credit": "Made with Blockbench",
+  "texture_size": [
+    32,
+    32
+  ],
+  "elements": [
+    {
+      "name": "West Post",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        1,
+        16,
+        1
+      ],
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            8.5,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            8.5,
+            0,
+            9,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            8.5,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [
+            8.5,
+            0,
+            9,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "East post",
+      "from": [
+        15,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          15,
+          0,
+          0
+        ]
+      },
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            8.5,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            8.5,
+            0,
+            9,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            8.5,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [
+            8.5,
+            0,
+            9,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Top Rail",
+      "from": [
+        1,
+        15,
+        0
+      ],
+      "to": [
+        15,
+        16,
+        1
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "z",
+        "origin": [
+          15,
+          15,
+          0
+        ]
+      },
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            7.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            0.5,
+            1,
+            7.5,
+            1.5
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            0.5,
+            0,
+            7.5,
+            0.5
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            0.5,
+            1.5,
+            7.5,
+            2
+          ],
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "Middle Rail",
+      "from": [
+        1,
+        9,
+        0.25
+      ],
+      "to": [
+        15,
+        9.5,
+        0.75
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "z",
+        "origin": [
+          15,
+          9,
+          0.25
+        ]
+      },
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            7.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            0.5,
+            1,
+            7.5,
+            1.5
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            0.5,
+            0,
+            7.5,
+            0.5
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            0.5,
+            1.5,
+            7.5,
+            2
+          ],
+          "texture": "#steel"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        -135,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "gui": {
+      "rotation": [
+        30,
+        -135,
+        0
+      ],
+      "translation": [
+        -3,
+        1.25,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    },
+    "fixed": {
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "on_shelf": {
+      "rotation": [
+        0,
+        -180,
+        0
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "Industrial Steel Railing",
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "scope": 0,
+      "color": 0,
+      "children": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "textures": {
+    "steel": "create_industrial_details:block/industrial_steel/railing/industrial_steel_railing",
+    "particle": "#steel"
+  }
+}

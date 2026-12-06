@@ -1,0 +1,77 @@
+{
+  "textures": {
+    "steel": "create_industrial_details:block/industrial_steel/railing/industrial_steel_railing",
+    "particle": "#steel"
+  },
+  "elements": [
+    {
+      "name": "Toe plate",
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.0,
+            2.5,
+            0.0,
+            3.5
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            3.5,
+            8.0,
+            4.5
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0,
+            8.0,
+            0.5
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            1.5,
+            8.0,
+            2
+          ],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            1
+          ],
+          "texture": "#steel"
+        },
+        "west": {
+          "uv": [
+            9.5,
+            0,
+            10,
+            1
+          ],
+          "texture": "#steel"
+        }
+      }
+    }
+  ]
+}

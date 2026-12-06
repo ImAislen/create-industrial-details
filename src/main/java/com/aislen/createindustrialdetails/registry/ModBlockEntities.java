@@ -7,6 +7,7 @@ import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.cable.ControlBoxBlockEntity;
 import com.simibubi.create.content.decoration.copycat.CopycatBlockEntity;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.trench.*;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelRailingBundleBlockEntity;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussPipeBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.lighting.cagedlamp.IndustrialSteelCagedLampBlockEntity;
@@ -106,6 +107,10 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PneumaticLauncherBlockEntity>> PNEUMATIC_LAUNCHER =
             BLOCK_ENTITY_TYPES.register("pneumatic_launcher", () -> BlockEntityType.Builder.of(
                     PneumaticLauncherBlockEntity::new, ModBlocks.PNEUMATIC_LAUNCHER.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteelRailingBundleBlockEntity>> STEEL_RAILING_BUNDLE =
+            BLOCK_ENTITY_TYPES.register("steel_railing_bundle", () -> BlockEntityType.Builder.of(
+                    SteelRailingBundleBlockEntity::new, ModBlocks.STEEL_RAILING_BUNDLE.get()).build(null));
 
     private ModBlockEntities() {
     }

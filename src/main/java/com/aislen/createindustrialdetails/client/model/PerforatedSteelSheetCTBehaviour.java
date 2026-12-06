@@ -1,6 +1,5 @@
 package com.aislen.createindustrialdetails.client.model;
 
-import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelPostBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelSheetBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelSheetPostConnections;
@@ -20,9 +19,7 @@ import static com.aislen.createindustrialdetails.content.block.industrialsteel.I
 final class PerforatedSteelSheetCTBehaviour extends ConnectedTextureBehaviour.Base {
     private final CTSpriteShiftEntry shift;
 
-    PerforatedSteelSheetCTBehaviour(String material) {
-        var texture = ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID,
-                "block/" + material + "/perforated/perforated_" + material + "_sheet");
+    PerforatedSteelSheetCTBehaviour(ResourceLocation texture) {
         shift = CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL, texture, texture.withSuffix("_connected"));
     }
 

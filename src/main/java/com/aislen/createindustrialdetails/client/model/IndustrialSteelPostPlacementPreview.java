@@ -2,6 +2,7 @@ package com.aislen.createindustrialdetails.client.model;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelPostBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelRailingBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelSheetBlock;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
@@ -33,19 +34,35 @@ public final class IndustrialSteelPostPlacementPreview {
 
         for (var hand : InteractionHand.values()) {
             var stack = player.getItemInHand(hand);
-            if (!(stack.getItem() instanceof BlockItem item) || !(item.getBlock() instanceof IndustrialSteelPostBlock post)) continue;
+            if (!(stack.getItem() instanceof BlockItem item)) continue;
+            var block = item.getBlock();
+            if (!(block instanceof IndustrialSteelPostBlock || block instanceof IndustrialSteelRailingBlock)) continue;
             var targeted = level.getBlockState(hit.getBlockPos());
-            if (targeted.getBlock() instanceof IndustrialSteelPostBlock && !player.isSecondaryUseActive()) return;
-            if (targeted.getBlock() instanceof IndustrialSteelSheetBlock
+            if (block instanceof IndustrialSteelPostBlock && targeted.getBlock() instanceof IndustrialSteelPostBlock
+                    && !player.isSecondaryUseActive()) return;
+            if (block instanceof IndustrialSteelPostBlock && targeted.getBlock() instanceof IndustrialSteelSheetBlock
                     && IndustrialSteelPostBlock.assistedPlacement(player, level, targeted, hit.getBlockPos(), hit, stack).isSuccessful())
                 return;
             var context = new BlockPlaceContext(new UseOnContext(player, hand, hit));
+            if (block instanceof IndustrialSteelRailingBlock) {
+                var preview = IndustrialSteelRailingBlock.preview(player, level, targeted, hit.getBlockPos(), hit, stack);
+                if (preview == null) preview = IndustrialSteelRailingBlock.directAddition(context);
+                if (preview != null) {
+                    showRailingOutline(preview);
+                    return;
+                }
+            }
             var pos = context.getClickedPos();
             if (!context.canPlace() || !level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || !player.mayUseItemAt(pos, hit.getDirection(), stack)) return;
-            var state = post.getStateForPlacement(context);
+            var state = block.getStateForPlacement(context);
+            if (state == null) return;
             var collision = CollisionContext.of(player);
             if (!level.isUnobstructed(state, pos, collision)) return;
+            if (block instanceof IndustrialSteelRailingBlock) {
+                showRailingOutline(new IndustrialSteelRailingBlock.Placement(pos, state, 0));
+                return;
+            }
             var boxes = state.getShape(level, pos, collision).toAabbs();
             var outliner = Outliner.getInstance();
             for (int i = 0; i < boxes.size(); i++) {
@@ -54,5 +71,9 @@ public final class IndustrialSteelPostPlacementPreview {
             }
             return;
         }
+    }
+    private static void showRailingOutline(IndustrialSteelRailingBlock.Placement placement) {
+        Outliner.getInstance().showAABB("steel_railing_preview", placement.outline())
+                .colored(0x73CCA6).lineWidth(1 / 48f);
     }
 }

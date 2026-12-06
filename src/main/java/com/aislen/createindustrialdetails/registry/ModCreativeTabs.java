@@ -74,9 +74,12 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.EXPANDED_INDUSTRIAL_STEEL_SHEET.get());
         output.accept(ModBlocks.PERFORATED_GALVANIZED_STEEL_SHEET.get());
         output.accept(ModBlocks.EXPANDED_GALVANIZED_STEEL_SHEET.get());
+        output.accept(ModBlocks.PERFORATED_WEATHERED_GALVANIZED_STEEL_SHEET.get());
+        output.accept(ModBlocks.EXPANDED_WEATHERED_GALVANIZED_STEEL_SHEET.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_HATCH.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_BEAM.get());
         ModBlocks.steelPosts().forEach(output::accept);
+        ModBlocks.steelRailings().forEach(output::accept);
         output.accept(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get());
         output.accept(ModBlocks.GALVANIZED_STEEL_TRUSS_BLOCK.get());
         output.accept(ModBlocks.SERVICE_TRENCH.get());

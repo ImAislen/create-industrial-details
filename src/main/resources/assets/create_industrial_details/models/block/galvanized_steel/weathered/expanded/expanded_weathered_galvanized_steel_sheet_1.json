@@ -1,0 +1,4 @@
+{
+  "parent": "create_industrial_details:block/galvanized_steel/weathered/expanded/expanded_weathered_galvanized_steel_sheet",
+  "transform": { "translation": [0, 0, 0.0625] }
+}

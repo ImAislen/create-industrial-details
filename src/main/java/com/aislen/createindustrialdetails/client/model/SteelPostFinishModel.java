@@ -21,10 +21,10 @@ final class SteelPostFinishModel extends BakedModelWrapper<BakedModel> {
         super(original);
         this.texture = texture;
         // All shared multipart post components use unculled faces. Re-map once on resource reload.
-        faces = original.getQuads(state, null, RandomSource.create(0)).stream().map(this::retexture).toList();
+        faces = original.getQuads(state, null, RandomSource.create(0)).stream().map(quad -> retexture(quad, texture)).toList();
     }
 
-    private BakedQuad retexture(BakedQuad quad) {
+    static BakedQuad retexture(BakedQuad quad, TextureAtlasSprite texture) {
         var source = quad.getSprite();
         var vertices = quad.getVertices().clone();
         for (int vertex = 0; vertex < 4; vertex++) {

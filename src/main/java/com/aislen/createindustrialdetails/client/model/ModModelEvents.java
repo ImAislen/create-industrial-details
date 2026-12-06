@@ -38,9 +38,11 @@ public final class ModModelEvents {
     private static final Map<PaintedSteelBlock, PaintedSteelCTBehaviour> PAINTED_STEEL_CT = new HashMap<>();
     private static final PlatedIndustrialSteelCTBehaviour PLATED_STEEL_CT = new PlatedIndustrialSteelCTBehaviour();
     private static final PerforatedSteelSheetCTBehaviour PERFORATED_SHEET_CT =
-            new PerforatedSteelSheetCTBehaviour("industrial_steel");
+            new PerforatedSteelSheetCTBehaviour(id("block/industrial_steel/perforated/perforated_industrial_steel_sheet"));
     private static final PerforatedSteelSheetCTBehaviour GALVANIZED_PERFORATED_SHEET_CT =
-            new PerforatedSteelSheetCTBehaviour("galvanized_steel");
+            new PerforatedSteelSheetCTBehaviour(id("block/galvanized_steel/perforated/perforated_galvanized_steel_sheet"));
+    private static final PerforatedSteelSheetCTBehaviour WEATHERED_GALVANIZED_PERFORATED_SHEET_CT =
+            new PerforatedSteelSheetCTBehaviour(id("block/galvanized_steel/weathered/perforated/perforated_weathered_galvanized_steel_sheet"));
     private static final SmoothGalvanizedSteelCTBehaviour SMOOTH_GALVANIZED_STEEL_CT =
             new SmoothGalvanizedSteelCTBehaviour("smooth/smooth_galvanized_steel_block");
     private static final SmoothGalvanizedSteelCTBehaviour WEATHERED_SMOOTH_GALVANIZED_STEEL_CT =
@@ -108,6 +110,7 @@ public final class ModModelEvents {
             ModelEvent.RegisterAdditional event
     ) {
         ConveyorHoodModel.register(event);
+        SteelRailingModel.register(event);
         ControlBoxRenderer.registerModels(event);
         SwitchContainerModel.registerModels(event);
         for (var color : IndividualCableColor.values()) {
@@ -251,9 +254,10 @@ public final class ModModelEvents {
             models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),
                     (key, original) -> new CTModel(original, behaviour));
         });
-        SteelPostSheetModel.wrap(models, Map.of(
+        SteelPostSheetModel.wrap(models, SteelRailingModel.wrap(models), Map.of(
                 ModBlocks.PERFORATED_INDUSTRIAL_STEEL_SHEET.get(), PERFORATED_SHEET_CT,
-                ModBlocks.PERFORATED_GALVANIZED_STEEL_SHEET.get(), GALVANIZED_PERFORATED_SHEET_CT));
+                ModBlocks.PERFORATED_GALVANIZED_STEEL_SHEET.get(), GALVANIZED_PERFORATED_SHEET_CT,
+                ModBlocks.PERFORATED_WEATHERED_GALVANIZED_STEEL_SHEET.get(), WEATHERED_GALVANIZED_PERFORATED_SHEET_CT));
         for (BlockState state : ModBlocks.AIR_DUCT.get().getStateDefinition().getPossibleStates()) {
             if (!state.getValue(com.aislen.createindustrialdetails.content.block.airduct.AirDuctBlock.CASING).isConnectedTexture()) continue;
             models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),

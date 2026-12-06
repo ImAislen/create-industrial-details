@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create_industrial_details:green_painted_steel_railing",
+          "functions": [
+            {
+              "function": "minecraft:set_components",
+              "components": {
+                "create_industrial_details:item_variant": "toe_plate"
+              },
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "create_industrial_details:green_painted_steel_railing",
+                  "properties": {
+                    "toe_plate": "true"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

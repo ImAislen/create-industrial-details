@@ -192,7 +192,12 @@ public final class IndustrialSteelPostBlock extends Block implements SimpleWater
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SteelSheetPostConnections.shape(level, pos, state, baseShape(state));
+        return SteelSheetPostConnections.postShapes(level, pos, state, baseShape(state)).outline();
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SteelSheetPostConnections.postShapes(level, pos, state, baseShape(state)).collision();
     }
 
     private VoxelShape baseShape(BlockState state) {
@@ -215,16 +220,31 @@ public final class IndustrialSteelPostBlock extends Block implements SimpleWater
         var hit = context.getClickLocation();
         var level = context.getLevel();
         var toward = sheetDirectionAt(state, level, pos, hit);
+        if (toward == null) {
+            var local = hit.add(-pos.getX(), -pos.getY(), -pos.getZ());
+            for (var box : baseShape(state).toAabbs()) {
+                if (box.inflate(1e-5).contains(local)) return InteractionResult.PASS;
+            }
+            for (var extension : SteelRailingGeometry.atPost(level, pos, state)) {
+                for (var box : extension.run().outline().toAabbs()) {
+                    if (box.inflate(1e-5).contains(local)) {
+                        toward = extension.towardRailing();
+                        break;
+                    }
+                }
+                if (toward != null) break;
+            }
+        }
         if (toward == null) return InteractionResult.PASS;
         var player = context.getPlayer();
         var owner = pos.relative(toward);
         if (player == null || !level.mayInteract(player, owner)
                 || !player.mayUseItemAt(owner, context.getClickedFace(), context.getItemInHand())) return InteractionResult.FAIL;
-        var sheetState = SteelSheetPostConnections.neighbour(level, owner);
-        if (!(sheetState.getBlock() instanceof IndustrialSteelSheetBlock sheet)) return InteractionResult.FAIL;
+        var ownerState = SteelSheetPostConnections.neighbour(level, owner);
+        if (!(ownerState.getBlock() instanceof IWrenchable attached)) return InteractionResult.FAIL;
         var redirected = new UseOnContext(player, context.getHand(), new BlockHitResult(
                 hit.relative(toward, 1), context.getClickedFace(), owner, context.isInside()));
-        return remove ? sheet.onSneakWrenched(sheetState, redirected) : sheet.onWrenched(sheetState, redirected);
+        return remove ? attached.onSneakWrenched(ownerState, redirected) : attached.onWrenched(ownerState, redirected);
     }
 
     @Nullable
@@ -242,8 +262,15 @@ public final class IndustrialSteelPostBlock extends Block implements SimpleWater
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!newState.is(this)) SteelSheetPostConnections.invalidate(level, pos);
+        SteelRailingGeometry.changed(level, pos, state, newState);
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean moving) {
+        super.onPlace(state, level, pos, before, moving);
+        if (!(before.getBlock() instanceof IndustrialSteelPostBlock || before.getBlock() instanceof IndustrialSteelRailingBlock))
+            SteelRailingGeometry.changed(level, pos, before, state);
     }
 
     @Override

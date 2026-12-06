@@ -1,7 +1,7 @@
 package com.aislen.createindustrialdetails.client.mixin;
 
-import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelPostBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelSheetPostConnections;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelRailingGeometry;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,7 +17,6 @@ abstract class ClientSteelPostShapeMixin {
     private void cid$invalidatePostShapes(BlockPos pos, BlockState before, BlockState after, CallbackInfo ci) {
         var level = (ClientLevel) (Object) this;
         SteelSheetPostConnections.sheetChanged(level, pos, before, after);
-        if (before.getBlock() instanceof IndustrialSteelPostBlock && !after.is(before.getBlock()))
-            SteelSheetPostConnections.invalidate(level, pos);
+        SteelRailingGeometry.changed(level, pos, before, after);
     }
 }

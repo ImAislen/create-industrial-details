@@ -2,6 +2,7 @@ package com.aislen.createindustrialdetails.client.variant;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlockItem;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelRailingItem;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketBlockItem;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketStyle;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
@@ -33,6 +34,12 @@ public final class VariantItemModels {
                 ItemProperties.register(entry.asItem(), paintedSteelConnected,
                         (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
                                 PaintedSteelBlockItem.isConnected(stack) ? 1.0F : 0.0F);
+            }
+            var toePlate = ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "railing_toe_plate");
+            for (var railing : ModBlocks.steelRailings()) {
+                ItemProperties.register(railing.asItem(), toePlate,
+                        (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
+                                IndustrialSteelRailingItem.hasToePlate(stack) ? 1 : 0);
             }
             ItemProperties.register(ModItems.PUSH_BUTTON.get(),
                     ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "push_button_dyed"),

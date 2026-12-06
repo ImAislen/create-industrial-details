@@ -2,6 +2,7 @@ package com.aislen.createindustrialdetails.client.model;
 
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelSheetBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelPostBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelRailingGeometry;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelSheetPostConnections;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelSheetPostConnections.Extension;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
@@ -34,19 +35,26 @@ import java.util.Map;
 
 final class SteelPostSheetModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<List<BakedQuad>> SHEETS = new ModelProperty<>();
+    private static final ModelProperty<List<BakedQuad>> RAILINGS = new ModelProperty<>();
     private static final ChunkRenderTypeSet CUTOUT = ChunkRenderTypeSet.of(RenderType.cutout());
     private final LoadingCache<Part, List<BakedQuad>> cache;
-    private SteelPostSheetModel(BakedModel original, LoadingCache<Part, List<BakedQuad>> cache) {
+    private final SteelRailingModel.Baker railingBaker;
+
+    private SteelPostSheetModel(BakedModel original, LoadingCache<Part, List<BakedQuad>> cache,
+                                SteelRailingModel.Baker railingBaker) {
         super(original);
         this.cache = cache;
+        this.railingBaker = railingBaker;
     }
 
-    static void wrap(Map<ModelResourceLocation, BakedModel> models,
+    static void wrap(Map<ModelResourceLocation, BakedModel> models, SteelRailingModel.Baker railingBaker,
                      Map<IndustrialSteelSheetBlock, PerforatedSteelSheetCTBehaviour> perforated) {
         var templates = new HashMap<BlockState, List<BakedQuad>>();
         var random = RandomSource.create(0);
         for (var sheet : List.of(ModBlocks.PERFORATED_INDUSTRIAL_STEEL_SHEET.get(), ModBlocks.EXPANDED_INDUSTRIAL_STEEL_SHEET.get(),
-                ModBlocks.PERFORATED_GALVANIZED_STEEL_SHEET.get(), ModBlocks.EXPANDED_GALVANIZED_STEEL_SHEET.get())) {
+                ModBlocks.PERFORATED_GALVANIZED_STEEL_SHEET.get(), ModBlocks.EXPANDED_GALVANIZED_STEEL_SHEET.get(),
+                ModBlocks.PERFORATED_WEATHERED_GALVANIZED_STEEL_SHEET.get(),
+                ModBlocks.EXPANDED_WEATHERED_GALVANIZED_STEEL_SHEET.get())) {
             var behaviour = perforated.get(sheet);
             for (var state : sheet.getStateDefinition().getPossibleStates()) {
                 var location = BlockModelShaper.stateToModelLocation(state);
@@ -72,7 +80,7 @@ final class SteelPostSheetModel extends BakedModelWrapper<BakedModel> {
                     var dry = state.setValue(IndustrialSteelPostBlock.WATERLOGGED, false);
                     var frame = texture == null ? original : finished.computeIfAbsent(dry,
                             ignored -> new SteelPostFinishModel(original, state, texture));
-                    return new SteelPostSheetModel(frame, cache);
+                    return new SteelPostSheetModel(frame, cache, railingBaker);
                 });
             }
         }
@@ -91,7 +99,14 @@ final class SteelPostSheetModel extends BakedModelWrapper<BakedModel> {
             int below = extension.perforated() ? continuingLength(world, pos.below(), sheetPos.below(), sheet, direction) : 0;
             quads.addAll(cache.getUnchecked(new Part(sheet, extension, above, below)));
         }
-        return quads.isEmpty() ? original : original.derive().with(SHEETS, List.copyOf(quads)).build();
+        var railings = new ArrayList<BakedQuad>();
+        for (var extension : SteelRailingGeometry.atPost(world, pos, state))
+            railingBaker.appendRun(railings, extension.railing(), extension.run());
+        if (quads.isEmpty() && railings.isEmpty()) return original;
+        var updated = original.derive();
+        if (!quads.isEmpty()) updated.with(SHEETS, List.copyOf(quads));
+        if (!railings.isEmpty()) updated.with(RAILINGS, List.copyOf(railings));
+        return updated.build();
     }
 
     private static int continuingLength(BlockAndTintGetter world, BlockPos postPos, BlockPos sheetPos,
@@ -113,12 +128,19 @@ final class SteelPostSheetModel extends BakedModelWrapper<BakedModel> {
     public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType layer) {
         var original = layer == null || super.getRenderTypes(state, random, data).contains(layer)
                 ? super.getQuads(state, side, random, data, layer) : List.<BakedQuad>of();
-        var sheets = data.get(SHEETS);
-        if (side != null || sheets == null || layer != null && layer != RenderType.cutout()) return original;
-        if (original.isEmpty()) return sheets;
-        var combined = new ArrayList<BakedQuad>(original.size() + sheets.size());
+        if (side != null) return original;
+        var quads = original;
+        if (layer == null || layer == RenderType.cutout()) quads = append(quads, data.get(SHEETS));
+        if (layer == null || layer == RenderType.solid()) quads = append(quads, data.get(RAILINGS));
+        return quads;
+    }
+
+    private static List<BakedQuad> append(List<BakedQuad> original, List<BakedQuad> extra) {
+        if (extra == null) return original;
+        if (original.isEmpty()) return extra;
+        var combined = new ArrayList<BakedQuad>(original.size() + extra.size());
         combined.addAll(original);
-        combined.addAll(sheets);
+        combined.addAll(extra);
         return combined;
     }
 

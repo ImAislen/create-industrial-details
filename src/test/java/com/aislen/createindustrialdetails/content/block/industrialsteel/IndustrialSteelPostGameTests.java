@@ -236,7 +236,7 @@ public final class IndustrialSteelPostGameTests {
         level.setBlockAndUpdate(pos, lower.defaultBlockState().setValue(POSITION, snap));
         var top = faceHit(pos, Direction.UP);
         var posts = ModBlocks.steelPosts();
-        helper.assertTrue(posts.size() == 18, "Industrial, galvanized and all 16 painted finishes are registered");
+        helper.assertTrue(posts.size() == 19, "Industrial, galvanized, weathered and all 16 painted finishes are registered");
         for (var finish : posts) {
             var stack = new ItemStack(finish, 2);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -251,7 +251,9 @@ public final class IndustrialSteelPostGameTests {
         }
         var painted = ModBlocks.PAINTED_STEEL_POSTS.get(net.minecraft.world.item.DyeColor.GREEN).get();
         for (var sheet : new IndustrialSteelSheetBlock[]{ModBlocks.PERFORATED_GALVANIZED_STEEL_SHEET.get(),
-                ModBlocks.EXPANDED_GALVANIZED_STEEL_SHEET.get()}) {
+                ModBlocks.EXPANDED_GALVANIZED_STEEL_SHEET.get(),
+                ModBlocks.PERFORATED_WEATHERED_GALVANIZED_STEEL_SHEET.get(),
+                ModBlocks.EXPANDED_WEATHERED_GALVANIZED_STEEL_SHEET.get()}) {
             var state = sheet.defaultBlockState().setValue(IndustrialSteelSheetBlock.FACING, Direction.SOUTH);
             level.setBlockAndUpdate(pos.west(), state);
             helper.assertTrue(SteelSheetPostConnections.extensions(level, pos, level.getBlockState(pos)).size() == 1,

@@ -1,0 +1,7 @@
+{
+  "parent": "create_industrial_details:block/industrial_steel/railing/industrial_steel_railing_toe",
+  "textures": {
+    "steel": "create_industrial_details:block/painted_steel/white/railing/white_painted_steel_railing",
+    "particle": "#steel"
+  }
+}

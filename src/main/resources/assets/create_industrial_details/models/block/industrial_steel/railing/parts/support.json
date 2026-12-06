@@ -1,0 +1,78 @@
+{
+  "textures": {
+    "steel": "create_industrial_details:block/industrial_steel/railing/industrial_steel_railing",
+    "particle": "#steel"
+  },
+  "elements": [
+    {
+      "name": "West Post",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        1,
+        16,
+        1
+      ],
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            8.5,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            8.5,
+            0,
+            9,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            8.5,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [
+            8.5,
+            0,
+            9,
+            8
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            9,
+            0,
+            9.5,
+            0.5
+          ],
+          "texture": "#steel"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "textures": {
+    "steel": "create_industrial_details:block/industrial_steel/railing/industrial_steel_railing",
+    "particle": "#steel"
+  },
+  "elements": [
+    {
+      "name": "Top Rail",
+      "from": [
+        0,
+        15,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "color": 1,
+      "faces": {
+        "north": {
+          "uv": [
+            8.0,
+            0.5,
+            0.0,
+            1
+          ],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            1,
+            8.0,
+            1.5
+          ],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0,
+            8.0,
+            0.5
+          ],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            1.5,
+            8.0,
+            2
+          ],
+          "texture": "#steel"
+        }
+      }
+    }
+  ]
+}

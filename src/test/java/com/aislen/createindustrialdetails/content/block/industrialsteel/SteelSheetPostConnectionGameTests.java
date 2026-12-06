@@ -87,7 +87,8 @@ public final class SteelSheetPostConnectionGameTests {
     public static void steelSheetPostConnectionsRebuildAcrossChunkSeams(GameTestHelper helper) {
         var level = helper.getLevel();
         var origin = helper.absolutePos(new BlockPos(2, 3, 2));
-        var west = new BlockPos(origin.getX() | 15, origin.getY(), origin.getZ());
+        // The seam can fall outside this test's template. Keep its ray and blocks above the shared test floor.
+        var west = new BlockPos(origin.getX() | 15, origin.getY() + 32, origin.getZ());
         var panelPos = west.east();
         var east = panelPos.east();
         level.getChunk(west);

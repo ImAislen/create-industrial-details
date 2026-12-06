@@ -114,6 +114,8 @@ public final class IndustrialSteelSheetBlock extends Block implements IWrenchabl
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof IndustrialSteelRailingItem)
+            return IndustrialSteelRailingBlock.tryAssistedPlacement(stack, state, level, pos, player, hand, hit);
         if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof IndustrialSteelPostBlock)
             return IndustrialSteelPostBlock.tryAssistedPlacement(stack, state, level, pos, player, hand, hit);
         return tryAssistedPlacement(stack, state, level, pos, player, hand, hit);
@@ -170,7 +172,7 @@ public final class IndustrialSteelSheetBlock extends Block implements IWrenchabl
             this.name = name;
         }
 
-        private int minimum(Direction facing) {
+        int minimum(Direction facing) {
             return facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? ordinal() : 15 - ordinal();
         }
 
