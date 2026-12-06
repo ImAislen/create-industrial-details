@@ -21,6 +21,7 @@ import com.aislen.createindustrialdetails.content.block.cable.ControlBoxBlock;
 import com.aislen.createindustrialdetails.content.block.copycat.CopycatDiagonalByteBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.CorrugatedIndustrialSteelBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelGrateBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelPostBlock;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelSheetBlock;
 import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlock;
 import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlockItem;
@@ -62,9 +63,11 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
@@ -299,6 +302,32 @@ public final class ModBlocks {
                     )
             );
 
+    public static final DeferredBlock<IndustrialSteelPostBlock> INDUSTRIAL_STEEL_POST =
+            registerSteelPost("industrial_steel_post", BLOCK_OF_INDUSTRIAL_STEEL);
+    public static final DeferredBlock<IndustrialSteelPostBlock> GALVANIZED_STEEL_POST =
+            registerSteelPost("galvanized_steel_post", GALVANIZED_STEEL_BLOCK);
+    public static final Map<DyeColor, DeferredBlock<IndustrialSteelPostBlock>> PAINTED_STEEL_POSTS =
+            registerPaintedSteelPosts();
+
+    private static DeferredBlock<IndustrialSteelPostBlock> registerSteelPost(String name, Supplier<? extends Block> material) {
+        return registerBlockWithItem(name, () -> new IndustrialSteelPostBlock(
+                BlockBehaviour.Properties.ofFullCopy(material.get()).noOcclusion().dynamicShape()));
+    }
+
+    private static Map<DyeColor, DeferredBlock<IndustrialSteelPostBlock>> registerPaintedSteelPosts() {
+        var posts = new EnumMap<DyeColor, DeferredBlock<IndustrialSteelPostBlock>>(DyeColor.class);
+        PAINTED_STEELS.forEach((dye, block) -> posts.put(dye, registerSteelPost(dye.getName() + "_painted_steel_post", block)));
+        return Collections.unmodifiableMap(posts);
+    }
+
+    public static List<IndustrialSteelPostBlock> steelPosts() {
+        var posts = new ArrayList<IndustrialSteelPostBlock>();
+        posts.add(INDUSTRIAL_STEEL_POST.get());
+        posts.add(GALVANIZED_STEEL_POST.get());
+        PAINTED_STEEL_POSTS.values().forEach(post -> posts.add(post.get()));
+        return posts;
+    }
+
     public static final DeferredBlock<IndustrialSteelTrussBlock> INDUSTRIAL_STEEL_TRUSS_BLOCK =
             registerBlockWithItem("industrial_steel_truss_block",
                     () -> new IndustrialSteelTrussBlock(trussProperties(), TrussMaterial.INDUSTRIAL_STEEL), TrussItem::new);
@@ -392,12 +421,18 @@ public final class ModBlocks {
 
 
     public static final DeferredBlock<IndustrialSteelSheetBlock> PERFORATED_INDUSTRIAL_STEEL_SHEET =
-            registerBlockWithItem("perforated_industrial_steel_sheet", ModBlocks::newIndustrialSteelSheet);
+            registerSteelSheet("perforated_industrial_steel_sheet", BLOCK_OF_INDUSTRIAL_STEEL, true);
     public static final DeferredBlock<IndustrialSteelSheetBlock> EXPANDED_INDUSTRIAL_STEEL_SHEET =
-            registerBlockWithItem("expanded_industrial_steel_sheet", ModBlocks::newIndustrialSteelSheet);
+            registerSteelSheet("expanded_industrial_steel_sheet", BLOCK_OF_INDUSTRIAL_STEEL, false);
+    public static final DeferredBlock<IndustrialSteelSheetBlock> PERFORATED_GALVANIZED_STEEL_SHEET =
+            registerSteelSheet("perforated_galvanized_steel_sheet", GALVANIZED_STEEL_BLOCK, true);
+    public static final DeferredBlock<IndustrialSteelSheetBlock> EXPANDED_GALVANIZED_STEEL_SHEET =
+            registerSteelSheet("expanded_galvanized_steel_sheet", GALVANIZED_STEEL_BLOCK, false);
 
-    private static IndustrialSteelSheetBlock newIndustrialSteelSheet() {
-        return new IndustrialSteelSheetBlock(BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get()).noOcclusion());
+    private static DeferredBlock<IndustrialSteelSheetBlock> registerSteelSheet(String name, Supplier<? extends Block> material,
+                                                                                boolean perforated) {
+        return registerBlockWithItem(name, () ->
+                new IndustrialSteelSheetBlock(BlockBehaviour.Properties.ofFullCopy(material.get()).noOcclusion(), perforated));
     }
 
     public static final DeferredBlock<IndustrialSteelGrateBlock> GALVANIZED_STEEL_GRATE =

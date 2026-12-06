@@ -66,12 +66,12 @@ public enum WoodenPostPosition implements StringRepresentable {
         return Math.abs(xIndex - other.xIndex) >= 2 || Math.abs(zIndex - other.zIndex) >= 2;
     }
 
-    private static WoodenPostPosition fromIndices(int xIndex, int zIndex) {
+    public static WoodenPostPosition fromIndices(int xIndex, int zIndex) {
         WoodenPostPosition position = fromIndicesOrNull(xIndex, zIndex);
         if (position != null) {
             return position;
         }
-        throw new IllegalArgumentException("Invalid Wooden Post grid indices: " + xIndex + ", " + zIndex);
+        throw new IllegalArgumentException("Invalid post grid indices: " + xIndex + ", " + zIndex);
     }
 
     @Nullable

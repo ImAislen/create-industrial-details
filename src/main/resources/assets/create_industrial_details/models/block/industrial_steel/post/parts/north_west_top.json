@@ -1,0 +1,12 @@
+{
+  "parent": "create_industrial_details:block/industrial_steel/post/industrial_steel_post",
+  "elements": [
+    {
+      "from": [0, 16, 0],
+      "to": [2, 16, 2],
+      "faces": {
+        "up": {"uv": [4, 2, 2, 0], "texture": "#0"}
+      }
+    }
+  ]
+}

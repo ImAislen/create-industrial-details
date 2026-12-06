@@ -3,6 +3,7 @@
   "values": [
     "create_industrial_details:steel_wall_corner_bracket",
     "create_industrial_details:block_of_industrial_steel",
+    "create_industrial_details:industrial_steel_post",
     "create_industrial_details:green_painted_steel",
     "create_industrial_details:white_painted_steel",
     "create_industrial_details:orange_painted_steel",

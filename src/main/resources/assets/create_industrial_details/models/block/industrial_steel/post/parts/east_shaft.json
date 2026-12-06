@@ -1,0 +1,15 @@
+{
+  "parent": "create_industrial_details:block/industrial_steel/post/industrial_steel_post",
+  "elements": [
+    {
+      "from": [14, 1, 7],
+      "to": [16, 16, 9],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 15], "texture": "#0"},
+        "east": {"uv": [0, 0, 2, 15], "texture": "#0"},
+        "south": {"uv": [0, 0, 2, 15], "texture": "#0"},
+        "west": {"uv": [0, 0, 2, 15], "texture": "#0"}
+      }
+    }
+  ]
+}

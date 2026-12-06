@@ -30,6 +30,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.List;
 import java.util.function.Predicate;
 
 public final class IndustrialSteelSheetBlock extends Block implements IWrenchable {
@@ -37,10 +38,20 @@ public final class IndustrialSteelSheetBlock extends Block implements IWrenchabl
     public static final EnumProperty<Position> POSITION = EnumProperty.create("position", Position.class);
     private static final int PLACEMENT_HELPER = PlacementHelpers.register(new SheetPlacementHelper());
     private static final VoxelShape[][] SHAPES = createShapes();
+    private final boolean perforated;
 
-    public IndustrialSteelSheetBlock(Properties properties) {
+    public IndustrialSteelSheetBlock(Properties properties, boolean perforated) {
         super(properties);
+        this.perforated = perforated;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.UP).setValue(POSITION, Position.NEAR));
+    }
+
+    public boolean isPerforated() {
+        return perforated;
+    }
+
+    public static int depth(BlockState state) {
+        return state.getValue(POSITION).minimum(state.getValue(FACING));
     }
 
     @Override
@@ -68,7 +79,21 @@ public final class IndustrialSteelSheetBlock extends Block implements IWrenchabl
 
     @Override
     protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-        return direction.getAxis() != state.getValue(FACING).getAxis() && isCoplanar(state, adjacent);
+        return (direction.getAxis() != state.getValue(FACING).getAxis() && isCoplanar(state, adjacent))
+                || SteelSheetPostConnections.between(adjacent, state, direction.getOpposite()) != null;
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!(oldState.getBlock() instanceof IndustrialSteelSheetBlock))
+            SteelSheetPostConnections.sheetChanged(level, pos, oldState, state);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        SteelSheetPostConnections.sheetChanged(level, pos, state, newState);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
@@ -89,9 +114,16 @@ public final class IndustrialSteelSheetBlock extends Block implements IWrenchabl
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof IndustrialSteelPostBlock)
+            return IndustrialSteelPostBlock.tryAssistedPlacement(stack, state, level, pos, player, hand, hit);
+        return tryAssistedPlacement(stack, state, level, pos, player, hand, hit);
+    }
+
+    static ItemInteractionResult tryAssistedPlacement(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                      Player player, InteractionHand hand, BlockHitResult hit) {
         var helper = PlacementHelpers.get(PLACEMENT_HELPER);
         if (stack.getItem() instanceof BlockItem item && helper.matchesItem(stack)) {
-            var offset = helper.getOffset(player, level, state, pos, hit);
+            var offset = helper.getOffset(player, level, state, pos, hit, stack);
             if (offset.isSuccessful()) {
                 return offset.placeInWorld(level, item, player, hand, hit);
             }
@@ -156,32 +188,54 @@ public final class IndustrialSteelSheetBlock extends Block implements IWrenchabl
 
         @Override
         public Predicate<BlockState> getStatePredicate() {
-            return state -> state.getBlock() instanceof IndustrialSteelSheetBlock;
+            return state -> state.getBlock() instanceof IndustrialSteelSheetBlock
+                    || state.getBlock() instanceof IndustrialSteelPostBlock;
         }
 
         @Override
         public PlacementOffset getOffset(Player player, Level level, BlockState state, BlockPos pos, BlockHitResult hit) {
-            if (!matchesState(state) || player == null || player.isShiftKeyDown() || !player.mayBuild() || player.isSpectator()) {
+            if (player == null) return PlacementOffset.fail();
+            var stack = matchesItem(player.getMainHandItem()) ? player.getMainHandItem() : player.getOffhandItem();
+            return getOffset(player, level, state, pos, hit, stack);
+        }
+
+        @Override
+        public PlacementOffset getOffset(Player player, Level level, BlockState state, BlockPos pos, BlockHitResult hit,
+                                         ItemStack stack) {
+            if (!matchesState(state) || !(stack.getItem() instanceof BlockItem item)
+                    || !(item.getBlock() instanceof IndustrialSteelSheetBlock) || player == null || player.isShiftKeyDown()
+                    || !player.mayBuild() || player.isSpectator()) {
                 return PlacementOffset.fail();
             }
-            var stack = matchesItem(player.getMainHandItem()) ? player.getMainHandItem() : player.getOffhandItem();
-            if (!matchesItem(stack)) return PlacementOffset.fail();
+            List<Direction> directions;
+            if (state.getBlock() instanceof IndustrialSteelPostBlock post) {
+                var towardSheet = post.sheetDirectionAt(state, level, pos, hit.getLocation());
+                if (towardSheet == null) return PlacementOffset.fail();
+                state = SteelSheetPostConnections.neighbour(level, pos.relative(towardSheet));
+                if (!(state.getBlock() instanceof IndustrialSteelSheetBlock)) return PlacementOffset.fail();
+                directions = List.of(towardSheet.getOpposite());
+            } else {
+                var normal = state.getValue(FACING).getAxis();
+                directions = IPlacementHelper.orderedByDistance(pos, hit.getLocation(), edge -> edge.getAxis() != normal);
+            }
             int range = AllConfigs.server().equipment.placementAssistRange.get();
             var reach = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
             if (reach != null && reach.hasModifier(ExtendoGripItem.singleRangeAttributeModifier.id())) range += 4;
             Direction facing = state.getValue(FACING);
             Position position = state.getValue(POSITION);
-            for (Direction direction : IPlacementHelper.orderedByDistance(pos, hit.getLocation(),
-                    edge -> edge.getAxis() != facing.getAxis())) {
+            for (Direction direction : directions) {
                 for (int distance = 1; distance <= range; distance++) {
                     BlockPos target = pos.relative(direction, distance);
                     if (!level.isInWorldBounds(target) || !level.getWorldBorder().isWithinBounds(target) || !level.hasChunkAt(target)) break;
                     BlockState other = level.getBlockState(target);
-                    if (isCoplanar(state, other)) continue;
+                    // Flush posts count as aligned even if the sheet needs no visible extension on this side.
+                    if (isCoplanar(state, other) || SteelSheetPostConnections.aligns(other, state, direction.getOpposite()))
+                        continue;
                     if (!other.canBeReplaced() || !level.mayInteract(player, target)
                             || !player.mayUseItemAt(target, direction, stack)
                             || !level.isUnobstructed(state, target, CollisionContext.of(player))) break;
-                    return PlacementOffset.success(target, placed -> placed.setValue(FACING, facing).setValue(POSITION, position));
+                    return PlacementOffset.success(target, placed -> placed.setValue(FACING, facing).setValue(POSITION, position))
+                            .withGhostState(item.getBlock().defaultBlockState());
                 }
             }
             return PlacementOffset.fail();

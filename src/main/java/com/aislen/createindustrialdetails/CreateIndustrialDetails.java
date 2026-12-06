@@ -1,6 +1,7 @@
 package com.aislen.createindustrialdetails;
 
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticEvents;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelSheetPostConnections;
 import com.aislen.createindustrialdetails.content.block.pneumatic.PneumaticArmPoint;
 import com.aislen.createindustrialdetails.content.variant.SelectItemVariant;
 import com.simibubi.create.api.stress.BlockStressValues;
@@ -42,6 +43,7 @@ public final class CreateIndustrialDetails {
         modEventBus.addListener(PneumaticEvents::register);
         modEventBus.addListener(PneumaticEvents::capabilities);
         ModDataComponents.register(modEventBus);
+        SteelSheetPostConnections.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModItems.register(modEventBus);

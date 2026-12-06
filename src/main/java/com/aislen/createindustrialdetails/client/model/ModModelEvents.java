@@ -37,7 +37,10 @@ import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 public final class ModModelEvents {
     private static final Map<PaintedSteelBlock, PaintedSteelCTBehaviour> PAINTED_STEEL_CT = new HashMap<>();
     private static final PlatedIndustrialSteelCTBehaviour PLATED_STEEL_CT = new PlatedIndustrialSteelCTBehaviour();
-    private static final PerforatedSteelSheetCTBehaviour PERFORATED_SHEET_CT = new PerforatedSteelSheetCTBehaviour();
+    private static final PerforatedSteelSheetCTBehaviour PERFORATED_SHEET_CT =
+            new PerforatedSteelSheetCTBehaviour("industrial_steel");
+    private static final PerforatedSteelSheetCTBehaviour GALVANIZED_PERFORATED_SHEET_CT =
+            new PerforatedSteelSheetCTBehaviour("galvanized_steel");
     private static final SmoothGalvanizedSteelCTBehaviour SMOOTH_GALVANIZED_STEEL_CT =
             new SmoothGalvanizedSteelCTBehaviour("smooth/smooth_galvanized_steel_block");
     private static final SmoothGalvanizedSteelCTBehaviour WEATHERED_SMOOTH_GALVANIZED_STEEL_CT =
@@ -248,10 +251,9 @@ public final class ModModelEvents {
             models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),
                     (key, original) -> new CTModel(original, behaviour));
         });
-        for (BlockState state : ModBlocks.PERFORATED_INDUSTRIAL_STEEL_SHEET.get().getStateDefinition().getPossibleStates()) {
-            models.computeIfPresent(BlockModelShaper.stateToModelLocation(state), (key, original) ->
-                    new CTModel(original, PERFORATED_SHEET_CT));
-        }
+        SteelPostSheetModel.wrap(models, Map.of(
+                ModBlocks.PERFORATED_INDUSTRIAL_STEEL_SHEET.get(), PERFORATED_SHEET_CT,
+                ModBlocks.PERFORATED_GALVANIZED_STEEL_SHEET.get(), GALVANIZED_PERFORATED_SHEET_CT));
         for (BlockState state : ModBlocks.AIR_DUCT.get().getStateDefinition().getPossibleStates()) {
             if (!state.getValue(com.aislen.createindustrialdetails.content.block.airduct.AirDuctBlock.CASING).isConnectedTexture()) continue;
             models.computeIfPresent(BlockModelShaper.stateToModelLocation(state),
