@@ -3,6 +3,7 @@ package com.aislen.createindustrialdetails.content.block.paintedsteel;
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.variant.SelectItemVariant;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
+import com.aislen.createindustrialdetails.registry.ModCreativeTabs;
 import com.aislen.createindustrialdetails.registry.ModDataComponents;
 import com.mojang.authlib.GameProfile;
 import com.simibubi.create.AllItems;
@@ -18,6 +19,8 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -29,11 +32,49 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
 import java.util.UUID;
 
 @GameTestHolder(CreateIndustrialDetails.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class PaintedSteelGameTests {
+    @GameTest(template = "empty")
+    public static void paintedSteelCreativeTabShowsOnlyYellowButKeepsAllColoursSearchable(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var parameters = new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess());
+        var foundations = ModCreativeTabs.FOUNDATIONS_TAB.get();
+        var timber = ModCreativeTabs.TIMBER_TAB.get();
+        foundations.buildContents(parameters);
+        timber.buildContents(parameters);
+
+        var player = helper.makeMockPlayer(GameType.CREATIVE);
+        var pos = helper.absolutePos(new BlockPos(2, 3, 2));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        var families = List.of(ModBlocks.PAINTED_STEELS, ModBlocks.CORRUGATED_PAINTED_STEELS,
+                ModBlocks.PAINTED_STEEL_POSTS, ModBlocks.PAINTED_STEEL_RAILINGS);
+        for (var family : families) {
+            helper.assertTrue(family.size() == 16, "Each Painted Steel family contains all 16 dyes");
+            for (var colour : DyeColor.values()) {
+                var block = family.get(colour).get();
+                var item = block.asItem();
+                var itemId = BuiltInRegistries.BLOCK.getKey(block);
+                helper.assertTrue(BuiltInRegistries.ITEM.get(itemId) == item,
+                        "The item remains registered at " + itemId);
+                long shown = foundations.getDisplayItems().stream().filter(stack -> stack.is(item)).count();
+                long searchable = foundations.getSearchTabDisplayItems().stream().filter(stack -> stack.is(item)).count();
+                helper.assertTrue(shown == (colour == DyeColor.YELLOW ? 1 : 0) && searchable == 1,
+                        "Foundations displays yellow and includes each colour exactly once in search");
+                helper.assertTrue(timber.getSearchTabDisplayItems().stream().noneMatch(stack -> stack.is(item)),
+                        "Painted Steel does not appear in Timber");
+                var state = block.defaultBlockState();
+                level.setBlockAndUpdate(pos, state);
+                helper.assertTrue(state.getCloneItemStack(hit, level, pos, player).is(item),
+                        "Pick block returns " + itemId);
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void paintedSteelVariantSelectionPlacementAndPickup(GameTestHelper helper) {
         helper.assertTrue(ModBlocks.PAINTED_STEELS.size() == 16, "Every vanilla dye has painted steel");

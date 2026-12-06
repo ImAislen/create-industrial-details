@@ -6,11 +6,15 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public final class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
@@ -62,8 +66,8 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.WEATHERED_CORRUGATED_GALVANIZED_STEEL.get());
         output.accept(ModBlocks.GALVANIZED_TREAD_PLATE.get());
         output.accept(ModBlocks.WEATHERED_GALVANIZED_TREAD_PLATE.get());
-        ModBlocks.PAINTED_STEELS.values().forEach(block -> output.accept(block.get()));
-        ModBlocks.CORRUGATED_PAINTED_STEELS.values().forEach(block -> output.accept(block.get()));
+        displayPaintedFamily(output, ModBlocks.PAINTED_STEELS);
+        displayPaintedFamily(output, ModBlocks.CORRUGATED_PAINTED_STEELS);
         output.accept(ModBlocks.MOORING_BOLLARD.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_PANEL.get());
         output.accept(ModBlocks.GALVANIZED_STEEL_PANEL.get());
@@ -78,8 +82,13 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.EXPANDED_WEATHERED_GALVANIZED_STEEL_SHEET.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_HATCH.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_BEAM.get());
-        ModBlocks.steelPosts().forEach(output::accept);
-        ModBlocks.steelRailings().forEach(output::accept);
+        output.accept(ModBlocks.INDUSTRIAL_STEEL_POST.get());
+        output.accept(ModBlocks.GALVANIZED_STEEL_POST.get());
+        output.accept(ModBlocks.WEATHERED_GALVANIZED_STEEL_POST.get());
+        displayPaintedFamily(output, ModBlocks.PAINTED_STEEL_POSTS);
+        output.accept(ModBlocks.INDUSTRIAL_STEEL_RAILING.get());
+        output.accept(ModBlocks.GALVANIZED_STEEL_RAILING.get());
+        displayPaintedFamily(output, ModBlocks.PAINTED_STEEL_RAILINGS);
         output.accept(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get());
         output.accept(ModBlocks.GALVANIZED_STEEL_TRUSS_BLOCK.get());
         output.accept(ModBlocks.SERVICE_TRENCH.get());
@@ -109,6 +118,14 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.PNEUMATIC_TUBE_SUPPORT.get());
         output.accept(ModBlocks.PNEUMATIC_BOOSTER.get());
         output.accept(ModBlocks.PNEUMATIC_RECEIVER.get());
+    }
+
+    private static void displayPaintedFamily(CreativeModeTab.Output output,
+                                             Map<DyeColor, ? extends Supplier<? extends ItemLike>> family) {
+        // JEI and the global creative search use the search entries, including colours hidden from Foundations.
+        family.forEach((colour, entry) -> output.accept(entry.get(), colour == DyeColor.YELLOW
+                ? CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS
+                : CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY));
     }
 
     private static void displayTimber(CreativeModeTab.Output output) {
