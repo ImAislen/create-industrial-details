@@ -1,0 +1,8 @@
+{
+  "parent": "create_industrial_details:item/industrial_strip_curtain_warning_template",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "pvc": "create_industrial_details:block/industrial_steel/curtain/translucent_flap",
+    "rail": "create_industrial_details:block/industrial_steel/curtain/galvanized_rail"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "indicator": "create_industrial_details:block/industrial_steel/curtain/sensor_indicator_on",
+    "particle": "#indicator"
+  },
+  "elements": [
+    {
+      "from": [
+        8.65,
+        15.45,
+        0.017
+      ],
+      "to": [
+        9.05,
+        15.75,
+        0.017
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#indicator"
+        }
+      }
+    },
+    {
+      "from": [
+        8.65,
+        15.45,
+        1.983
+      ],
+      "to": [
+        9.05,
+        15.75,
+        1.983
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#indicator"
+        }
+      }
+    }
+  ]
+}

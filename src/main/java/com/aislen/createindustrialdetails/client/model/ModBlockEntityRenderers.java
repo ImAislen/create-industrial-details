@@ -27,6 +27,7 @@ public final class ModBlockEntityRenderers {
     public static void registerRenderers(
             EntityRenderersEvent.RegisterRenderers event
     ) {
+        event.registerBlockEntityRenderer(ModBlockEntities.STRIP_CURTAIN.get(), StripCurtainRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CONTROL_BOX.get(), ControlBoxRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.INDIVIDUAL_CONTROL_CABLE.get(), IndividualCableRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SERVICE_TRENCH_SHAFT.get(),
@@ -48,6 +49,9 @@ public final class ModBlockEntityRenderers {
     @SubscribeEvent
     public static void registerFlywheelVisual(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            SimpleBlockEntityVisualizer.builder(ModBlockEntities.STRIP_CURTAIN.get())
+                    .factory(StripCurtainVisual::new)
+                    .apply();
             SimpleBlockEntityVisualizer.builder(ModBlockEntities.SERVICE_TRENCH_SHAFT.get())
                     .factory(com.simibubi.create.content.kinetics.base.ShaftVisual::new)
                     .apply();

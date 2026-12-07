@@ -3,6 +3,7 @@ package com.aislen.createindustrialdetails.client.variant;
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.paintedsteel.PaintedSteelBlockItem;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.IndustrialSteelRailingItem;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.curtain.StripCurtainItem;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketBlockItem;
 import com.aislen.createindustrialdetails.content.block.supports.SmallSteelWallBracketStyle;
 import com.aislen.createindustrialdetails.registry.ModBlocks;
@@ -41,6 +42,11 @@ public final class VariantItemModels {
                         (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
                                 IndustrialSteelRailingItem.hasToePlate(stack) ? 1 : 0);
             }
+            ItemProperties.register(ModBlocks.INDUSTRIAL_STRIP_CURTAIN.asItem(),
+                    ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "strip_curtain_finish"),
+                    (ClampedItemPropertyFunction) (stack, level, entity, seed) ->
+                            (StripCurtainItem.flap(stack).ordinal() * 12 + StripCurtainItem.rail(stack).ordinal() * 3
+                                    + StripCurtainItem.arrangement(stack).ordinal() + .5f) / 108f);
             ItemProperties.register(ModItems.PUSH_BUTTON.get(),
                     ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "push_button_dyed"),
                     (ClampedItemPropertyFunction) (stack, level, entity, seed) ->

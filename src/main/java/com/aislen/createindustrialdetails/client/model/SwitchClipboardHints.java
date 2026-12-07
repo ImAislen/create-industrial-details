@@ -2,6 +2,7 @@ package com.aislen.createindustrialdetails.client.model;
 
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.switches.SwitchClipboard;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.curtain.CurtainClipboard;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.foundation.utility.CreateLang;
@@ -25,11 +26,13 @@ public final class SwitchClipboardHints {
         var mc = Minecraft.getInstance();
         if (mc.player == null || !(mc.hitResult instanceof BlockHitResult hit)) return;
         var clipboard = mc.player.getMainHandItem();
-        if (!AllBlocks.CLIPBOARD.isIn(clipboard) || !SwitchClipboard.canCopy(mc.player, hit)) return;
+        if (!AllBlocks.CLIPBOARD.isIn(clipboard)) return;
+        boolean curtain = CurtainClipboard.canCopy(mc.player, hit);
+        if (!curtain && !SwitchClipboard.canCopy(mc.player, hit)) return;
         var lines = new ArrayList<MutableComponent>();
         lines.add(CreateLang.translateDirect("clipboard.actions"));
         lines.add(CreateLang.translateDirect("clipboard.to_copy", Component.keybind("key.use")));
-        if (SwitchClipboard.canPaste(clipboard)) {
+        if (curtain ? CurtainClipboard.canPaste(clipboard) : SwitchClipboard.canPaste(clipboard)) {
             lines.add(CreateLang.translateDirect("clipboard.to_paste", Component.keybind("key.attack")));
         }
         CreateClient.VALUE_SETTINGS_HANDLER.showHoverTip(lines);

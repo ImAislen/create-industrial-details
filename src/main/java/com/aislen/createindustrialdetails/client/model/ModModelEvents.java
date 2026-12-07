@@ -111,6 +111,8 @@ public final class ModModelEvents {
     ) {
         ConveyorHoodModel.register(event);
         SteelRailingModel.register(event);
+        StripCurtainRenderer.registerModels(event);
+        WeightedCurtainItemModel.register(event);
         ControlBoxRenderer.registerModels(event);
         SwitchContainerModel.registerModels(event);
         for (var color : IndividualCableColor.values()) {
@@ -163,6 +165,7 @@ public final class ModModelEvents {
     ) {
         Map<ModelResourceLocation, BakedModel> models =
                 event.getModels();
+        WeightedCurtainItemModel.bake(event);
 
         for (TrussMaterial material : TrussMaterial.values()) {
             var trussFrame = models.get(BlockModelShaper.stateToModelLocation(material.frame().defaultBlockState()));

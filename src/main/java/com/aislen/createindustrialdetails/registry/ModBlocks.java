@@ -10,6 +10,8 @@ import com.aislen.createindustrialdetails.content.block.switches.SwitchContainer
 import com.aislen.createindustrialdetails.content.block.switches.ControlConsoleBlock;
 import com.aislen.createindustrialdetails.content.block.cable.individual.IndividualCableBlock;
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.curtain.IndustrialStripCurtainBlock;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.curtain.StripCurtainItem;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.trench.*;
 import net.minecraft.world.level.block.Blocks;
 import com.aislen.createindustrialdetails.content.block.MooringBollardBlock;
@@ -333,6 +335,11 @@ public final class ModBlocks {
         PAINTED_STEEL_POSTS.values().forEach(post -> posts.add(post.get()));
         return posts;
     }
+
+    public static final DeferredBlock<IndustrialStripCurtainBlock> INDUSTRIAL_STRIP_CURTAIN =
+            registerBlockWithItem("industrial_strip_curtain", () -> new IndustrialStripCurtainBlock(
+                    BlockBehaviour.Properties.ofFullCopy(BLOCK_OF_INDUSTRIAL_STEEL.get())
+                            .strength(1.5f).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)), StripCurtainItem::new);
 
     public static final DeferredBlock<IndustrialSteelRailingBlock> INDUSTRIAL_STEEL_RAILING =
             registerRailing("industrial_steel_railing", BLOCK_OF_INDUSTRIAL_STEEL);

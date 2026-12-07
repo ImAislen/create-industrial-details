@@ -2,6 +2,8 @@ package com.aislen.createindustrialdetails.client.mixin;
 
 import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelSheetPostConnections;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelRailingGeometry;
+import com.aislen.createindustrialdetails.client.model.CurtainClientConnections;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.curtain.IndustrialStripCurtainBlock;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,5 +20,7 @@ abstract class ClientSteelPostShapeMixin {
         var level = (ClientLevel) (Object) this;
         SteelSheetPostConnections.sheetChanged(level, pos, before, after);
         SteelRailingGeometry.changed(level, pos, before, after);
+        if (before != after && (before.getBlock() instanceof IndustrialStripCurtainBlock
+                || after.getBlock() instanceof IndustrialStripCurtainBlock)) CurtainClientConnections.changed(level, pos);
     }
 }

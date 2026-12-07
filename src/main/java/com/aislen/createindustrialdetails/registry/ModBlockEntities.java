@@ -6,6 +6,7 @@ import com.aislen.createindustrialdetails.content.block.cable.individual.Individ
 import com.aislen.createindustrialdetails.CreateIndustrialDetails;
 import com.aislen.createindustrialdetails.content.block.cable.ControlBoxBlockEntity;
 import com.simibubi.create.content.decoration.copycat.CopycatBlockEntity;
+import com.aislen.createindustrialdetails.content.block.industrialsteel.curtain.StripCurtainBlockEntity;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.trench.*;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.SteelRailingBundleBlockEntity;
 import com.aislen.createindustrialdetails.content.block.industrialsteel.truss.TrussPipeBlockEntity;
@@ -111,6 +112,10 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SteelRailingBundleBlockEntity>> STEEL_RAILING_BUNDLE =
             BLOCK_ENTITY_TYPES.register("steel_railing_bundle", () -> BlockEntityType.Builder.of(
                     SteelRailingBundleBlockEntity::new, ModBlocks.STEEL_RAILING_BUNDLE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StripCurtainBlockEntity>> STRIP_CURTAIN =
+            BLOCK_ENTITY_TYPES.register("industrial_strip_curtain", () -> BlockEntityType.Builder.of(
+                    StripCurtainBlockEntity::new, ModBlocks.INDUSTRIAL_STRIP_CURTAIN.get()).build(null));
 
     private ModBlockEntities() {
     }

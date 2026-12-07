@@ -12,6 +12,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public final class ModDataComponents {
 
     public static final DeferredRegister.DataComponents DATA_COMPONENTS =
@@ -58,6 +61,11 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> ITEM_VARIANT =
             DATA_COMPONENTS.registerComponentType("item_variant", builder -> builder
                     .persistent(Codec.sizeLimitedString(64)).networkSynchronized(ByteBufCodecs.stringUtf8(64)));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Map<String, String>>> ITEM_VARIANT_PAGES =
+            DATA_COMPONENTS.registerComponentType("item_variant_pages", builder -> builder
+                    .persistent(Codec.unboundedMap(Codec.sizeLimitedString(64), Codec.sizeLimitedString(64)))
+                    .networkSynchronized(ByteBufCodecs.map(HashMap::new, ByteBufCodecs.stringUtf8(64), ByteBufCodecs.stringUtf8(64), 16)));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DyeColor>> PUSH_BUTTON_COLOR =
             DATA_COMPONENTS.registerComponentType("push_button_color", builder -> builder

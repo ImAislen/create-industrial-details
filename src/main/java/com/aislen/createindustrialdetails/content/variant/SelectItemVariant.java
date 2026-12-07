@@ -12,16 +12,21 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-public record SelectItemVariant(int slot, ResourceLocation item, String previous, String selected)
+public record SelectItemVariant(int slot, ResourceLocation item, String page, String previous, String selected)
         implements CustomPacketPayload {
     public static final Type<SelectItemVariant> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(CreateIndustrialDetails.MOD_ID, "select_item_variant"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SelectItemVariant> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SelectItemVariant::slot,
             ResourceLocation.STREAM_CODEC, SelectItemVariant::item,
+            ByteBufCodecs.stringUtf8(64), SelectItemVariant::page,
             ByteBufCodecs.stringUtf8(64), SelectItemVariant::previous,
             ByteBufCodecs.stringUtf8(64), SelectItemVariant::selected,
             SelectItemVariant::new);
+
+    public SelectItemVariant(int slot, ResourceLocation item, String previous, String selected) {
+        this(slot, item, "", previous, selected);
+    }
 
     @Override
     public Type<SelectItemVariant> type() {
@@ -43,11 +48,11 @@ public record SelectItemVariant(int slot, ResourceLocation item, String previous
         }
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof VariantItem family)
-                || !BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(item)
-                || !family.selectedVariant(stack).equals(previous)
-                || !family.selectVariant(stack, selected)) {
-            return false;
-        }
+                || !BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(item)) return false;
+        var selectionPage = family.pages().stream().filter(option -> option.id().equals(page)).findFirst().orElse(null);
+        if (selectionPage == null || !family.selectedVariant(stack, selectionPage).equals(previous)) return false;
+        if (selected.equals(previous)) return true;
+        if (!family.selectVariant(stack, selectionPage, selected)) return false;
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
         return true;

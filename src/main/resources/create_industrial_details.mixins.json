@@ -5,7 +5,8 @@
   "client": [
     "PneumaticGogglesMixin",
     "BeltHoodItemRenderingMixin",
-    "ClientSteelPostShapeMixin"
+    "ClientSteelPostShapeMixin",
+    "CurtainAirCurrentMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,0 +1,79 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "pvc": "create:block/funnel/brass_funnel",
+    "particle": "#pvc"
+  },
+  "elements": [
+    {
+      "from": [
+        0.06,
+        -16,
+        -0.25
+      ],
+      "to": [
+        3.94,
+        15,
+        0.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            8,
+            7.5,
+            14.5
+          ],
+          "texture": "#pvc"
+        },
+        "south": {
+          "uv": [
+            7.5,
+            8,
+            6,
+            14.5
+          ],
+          "texture": "#pvc"
+        },
+        "west": {
+          "uv": [
+            7,
+            8,
+            7.5,
+            14.5
+          ],
+          "texture": "#pvc"
+        },
+        "east": {
+          "uv": [
+            6,
+            8,
+            6.5,
+            14.5
+          ],
+          "texture": "#pvc"
+        },
+        "up": {
+          "uv": [
+            6,
+            8,
+            7.5,
+            8.5
+          ],
+          "texture": "#pvc",
+          "rotation": 180
+        },
+        "down": {
+          "uv": [
+            6,
+            14,
+            7.5,
+            14.5
+          ],
+          "texture": "#pvc",
+          "rotation": 180
+        }
+      }
+    }
+  ]
+}

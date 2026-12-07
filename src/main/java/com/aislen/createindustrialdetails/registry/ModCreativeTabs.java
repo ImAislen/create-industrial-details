@@ -89,6 +89,7 @@ public final class ModCreativeTabs {
         output.accept(ModBlocks.INDUSTRIAL_STEEL_RAILING.get());
         output.accept(ModBlocks.GALVANIZED_STEEL_RAILING.get());
         displayPaintedFamily(output, ModBlocks.PAINTED_STEEL_RAILINGS);
+        output.accept(ModBlocks.INDUSTRIAL_STRIP_CURTAIN.get());
         output.accept(ModBlocks.INDUSTRIAL_STEEL_TRUSS_BLOCK.get());
         output.accept(ModBlocks.GALVANIZED_STEEL_TRUSS_BLOCK.get());
         output.accept(ModBlocks.SERVICE_TRENCH.get());
